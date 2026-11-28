@@ -12,6 +12,7 @@ import {
   Pencil,
   RefreshCw,
   Share2,
+  Trash2,
   UtensilsCrossed,
   XCircle,
 } from "lucide-react";
@@ -19,20 +20,24 @@ import ReviewCard from "../../components/ReviewCard/ReviewCard";
 import ProfileEditModal from "../../components/ProfileEditModal/ProfileEditModal";
 import { useAuth } from "../../context/AuthContext";
 import {
-  boLuuQuanYeuThich,
+  boLuuBaiReviewYeuThich,
+  layBaiReviewYeuThich,
   layDanhSachBaiReview,
-  layQuanYeuThich,
   layTheoDoi,
-  luuQuanYeuThich,
+  luuBaiReviewYeuThich,
+  xoaBaiReview,
 } from "../../api/reviews";
-import { baiReviewToCard, quanYeuThichToCard } from "../../utils/adapters";
+import {
+  baiReviewToCard,
+  baiReviewYeuThichToCard,
+} from "../../utils/adapters";
 import { formatCompact, formatDate, initials } from "../../utils/format";
 import styles from "./ProfilePage.module.css";
 
 const TABS = [
   { id: "posts", label: "Bài đã đăng", icon: PenLine },
   { id: "pending", label: "Trạng thái bài", icon: Clock },
-  { id: "saved", label: "Quán đã lưu", icon: Bookmark },
+  { id: "saved", label: "Bài đã lưu", icon: Bookmark },
 ];
 
 const NHAN_TRANG_THAI = {
@@ -47,7 +52,7 @@ export default function ProfilePage() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [reviews, setReviews] = useState([]);
-  const [savedPlaces, setSavedPlaces] = useState([]);
+  const [savedPosts, setSavedPosts] = useState([]);
   const [followerCount, setFollowerCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -55,6 +60,7 @@ export default function ProfilePage() {
   const [shareNote, setShareNote] = useState("");
   const [saveLoadingId, setSaveLoadingId] = useState(null);
   const [saveNote, setSaveNote] = useState("");
+  const [deletingId, setDeletingId] = useState(null);
   const [editOpen, setEditOpen] = useState(false);
   const [editNote, setEditNote] = useState("");
 
@@ -67,39 +73,64 @@ export default function ProfilePage() {
     (review) => review.status === "da_dang",
   );
 
-  // Quán đã lưu: { [nha_hang_id]: quan_yeu_thich_id } để vẽ nút lưu/bỏ lưu.
+  // Bài đã lưu: { [bai_review_id]: bai_review_yeu_thich_id } để vẽ nút lưu/bỏ lưu.
   const savedMap = useMemo(() => {
     const banDo = {};
 
-    savedPlaces.forEach((muc) => {
-      banDo[muc.nha_hang] = muc.id;
+    savedPosts.forEach((muc) => {
+      banDo[muc.bai_review] = muc.id;
     });
 
     return banDo;
-  }, [savedPlaces]);
+  }, [savedPosts]);
 
-  async function xuLyLuuQuan(nhaHangId) {
-    if (!nhaHangId || saveLoadingId) return;
+  async function xuLyLuuBai(baiReviewId) {
+    if (!baiReviewId || saveLoadingId) return;
 
-    const daLuuId = savedMap[nhaHangId];
+    const daLuuId = savedMap[baiReviewId];
 
-    setSaveLoadingId(nhaHangId);
+    setSaveLoadingId(baiReviewId);
     setSaveNote("");
 
     try {
       if (daLuuId) {
-        await boLuuQuanYeuThich(daLuuId);
-        setSavedPlaces((truoc) => truoc.filter((muc) => muc.id !== daLuuId));
-        setSaveNote("Đã bỏ lưu quán khỏi bộ sưu tập.");
+        await boLuuBaiReviewYeuThich(daLuuId);
+        setSavedPosts((truoc) => truoc.filter((muc) => muc.id !== daLuuId));
+        setSaveNote("Đã bỏ lưu bài viết khỏi bộ sưu tập.");
       } else {
-        const moi = await luuQuanYeuThich(nhaHangId);
-        setSavedPlaces((truoc) => [moi, ...truoc]);
-        setSaveNote("Đã lưu quán vào bộ sưu tập của bạn.");
+        const moi = await luuBaiReviewYeuThich(baiReviewId);
+        setSavedPosts((truoc) => [moi, ...truoc]);
+        setSaveNote("Đã lưu bài viết vào bộ sưu tập của bạn.");
       }
     } catch (loi) {
-      setSaveNote(loi.message || "Không cập nhật được quán yêu thích.");
+      setSaveNote(loi.message || "Không cập nhật được bài viết đã lưu.");
     } finally {
       setSaveLoadingId(null);
+    }
+  }
+
+  async function xuLyXoaBai(review) {
+    if (deletingId) return;
+
+    const dongY = window.confirm(
+      `Xoá bài “${review.title}”? Thao tác này không thể hoàn tác.`,
+    );
+    if (!dongY) return;
+
+    setDeletingId(review.id);
+    setSaveNote("");
+
+    try {
+      await xoaBaiReview(review.id);
+      setReviews((truoc) => truoc.filter((muc) => muc.id !== review.id));
+      setSavedPosts((truoc) =>
+        truoc.filter((muc) => muc.bai_review !== review.id),
+      );
+      setSaveNote("Đã xoá bài viết.");
+    } catch (loi) {
+      setSaveNote(loi.message || "Không xoá được bài viết.");
+    } finally {
+      setDeletingId(null);
     }
   }
 
@@ -131,7 +162,7 @@ export default function ProfilePage() {
         page_size: 100,
         ordering: "-ngay_tao",
       }),
-      layQuanYeuThich(),
+      layBaiReviewYeuThich(),
       layTheoDoi({ nguoi_duoc_theo_doi: user.id }),
     ])
       .then(([reviewRes, savedRes, followRes]) => {
@@ -146,7 +177,7 @@ export default function ProfilePage() {
         }
 
         if (savedRes.status === "fulfilled") {
-          setSavedPlaces(savedRes.value?.results || []);
+          setSavedPosts(savedRes.value?.results || []);
         }
 
         if (followRes.status === "fulfilled") {
@@ -302,8 +333,8 @@ export default function ProfilePage() {
                 <dd>{formatCompact(soBaiDaDang)}</dd>
               </div>
               <div>
-                <dt>Quán đã lưu</dt>
-                <dd>{formatCompact(savedPlaces.length)}</dd>
+                <dt>Bài đã lưu</dt>
+                <dd>{formatCompact(savedPosts.length)}</dd>
               </div>
               <div>
                 <dt>Lượt thích</dt>
@@ -353,7 +384,7 @@ export default function ProfilePage() {
                   ? publishedReviews.length
                   : item.id === "pending"
                     ? reviews.length
-                    : savedPlaces.length;
+                    : savedPosts.length;
 
               return (
                 <button
@@ -414,9 +445,9 @@ export default function ProfilePage() {
 
                       <ReviewCard
                         {...review}
-                        saved={Boolean(savedMap[review.restaurantId])}
-                        saveLoading={saveLoadingId === review.restaurantId}
-                        onToggleSave={() => xuLyLuuQuan(review.restaurantId)}
+                        saved={Boolean(savedMap[review.id])}
+                        saveLoading={saveLoadingId === review.id}
+                        onToggleSave={() => xuLyLuuBai(review.id)}
                       />
                     </div>
                   ))}
@@ -510,28 +541,49 @@ export default function ProfilePage() {
                           </span>
                         </Link>
 
-                        <Link
-                          to={`/review/${review.id}/edit`}
-                          className={styles.pendingEdit}
-                          aria-label={`Sửa bài ${review.title}`}
-                        >
-                          <Pencil size={13} aria-hidden="true" />
-                          Sửa
-                        </Link>
+                        <div className={styles.pendingActions}>
+                          <Link
+                            to={`/review/${review.id}/edit`}
+                            className={styles.pendingEdit}
+                            aria-label={`Sửa bài ${review.title}`}
+                          >
+                            <Pencil size={13} aria-hidden="true" />
+                            Sửa
+                          </Link>
+
+                          <button
+                            type="button"
+                            className={styles.pendingDelete}
+                            onClick={() => xuLyXoaBai(review)}
+                            disabled={deletingId === review.id}
+                            aria-label={`Xoá bài ${review.title}`}
+                          >
+                            {deletingId === review.id ? (
+                              <Loader2
+                                size={13}
+                                className={styles.spin}
+                                aria-hidden="true"
+                              />
+                            ) : (
+                              <Trash2 size={13} aria-hidden="true" />
+                            )}
+                            Xoá
+                          </button>
+                        </div>
                       </div>
                     );
                   })}
                 </div>
               )
-            ) : savedPlaces.length === 0 ? (
+            ) : savedPosts.length === 0 ? (
               <div className={styles.emptyState}>
                 <span className={styles.emptyIcon} aria-hidden="true">
                   <Bookmark size={26} />
                 </span>
-                <h3>Chưa lưu quán nào</h3>
+                <h3>Chưa lưu bài viết nào</h3>
                 <p>
-                  Khi xem một bài review, bấm “Lưu quán” để quán đó xuất hiện
-                  tại đây cho lần ghé sau.
+                  Khi xem một bài review, bấm “Lưu bài” để bài đó xuất hiện tại
+                  đây cho lần xem sau.
                 </p>
                 <Link to="/feed" className={styles.emptyButton}>
                   <UtensilsCrossed size={14} aria-hidden="true" />
@@ -540,13 +592,13 @@ export default function ProfilePage() {
               </div>
             ) : (
               <div className={styles.reviewGrid}>
-                {savedPlaces.map((muc) => (
+                {savedPosts.map((muc) => (
                   <ReviewCard
                     key={muc.id}
-                    {...quanYeuThichToCard(muc)}
+                    {...baiReviewYeuThichToCard(muc)}
                     saved
-                    saveLoading={saveLoadingId === muc.nha_hang}
-                    onToggleSave={() => xuLyLuuQuan(muc.nha_hang)}
+                    saveLoading={saveLoadingId === muc.bai_review}
+                    onToggleSave={() => xuLyLuuBai(muc.bai_review)}
                   />
                 ))}
               </div>

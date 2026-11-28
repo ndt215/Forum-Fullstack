@@ -40,6 +40,7 @@ from rest_framework.views import APIView
 
 from .models import (
     BaiReview,
+    BaiReviewYeuThich,
     BaoCao,
     BinhLuan,
     ChamDiem,
@@ -54,6 +55,7 @@ from .models import (
 )
 from .serializers import (
     BaiReviewSerializer,
+    BaiReviewYeuThichSerializer,
     BaoCaoSerializer,
     BinhLuanSerializer,
     ChamDiemSerializer,
@@ -489,6 +491,48 @@ class QuanYeuThichViewSet(viewsets.ModelViewSet):
         nguoi_dung_id = self.request.query_params.get("nguoi_dung")
         if nguoi_dung_id:
             queryset = queryset.filter(nguoi_dung_id=nguoi_dung_id)
+
+        return queryset
+
+    def perform_create(self, serializer):
+        serializer.save(nguoi_dung=self.request.user)
+
+
+class BaiReviewYeuThichViewSet(viewsets.ModelViewSet):
+    """Lưu / bỏ lưu bài review (thay cho lưu quán)."""
+
+    queryset = BaiReviewYeuThich.objects.select_related(
+        "nguoi_dung",
+        "bai_review__nguoi_dung",
+        "bai_review__nha_hang",
+    ).prefetch_related(
+        "bai_review__the_mon_an",
+        "bai_review__hinh_anh",
+        "bai_review__binh_luan",
+        "bai_review__danh_sach_luot_thich",
+        "bai_review__danh_sach_cham_diem__nguoi_dung",
+    )
+    serializer_class = BaiReviewYeuThichSerializer
+    permission_classes = [ChuSoHuuHoacQuanTri]
+
+    def get_queryset(self):
+        """
+        - Quản trị xem tất cả.
+        - Thành viên chỉ xem danh sách bài đã lưu của chính mình.
+        - Lọc thêm: ?bai_review=1
+        """
+        queryset = super().get_queryset()
+        user = self.request.user
+
+        if not la_quan_tri(user):
+            if user.is_authenticated:
+                queryset = queryset.filter(nguoi_dung=user)
+            else:
+                return queryset.none()
+
+        bai_review_id = self.request.query_params.get("bai_review")
+        if bai_review_id:
+            queryset = queryset.filter(bai_review_id=bai_review_id)
 
         return queryset
 

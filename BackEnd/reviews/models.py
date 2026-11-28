@@ -1,5 +1,5 @@
 """
-Định nghĩa 12 bảng (Model) cho hệ thống Măm Măm Food Review.
+Định nghĩa 13 bảng (Model) cho hệ thống Măm Măm Food Review.
 
 Quy ước chung:
 - Dùng tiếng Việt có dấu trong verbose_name để trang Admin hiển thị đẹp.
@@ -571,6 +571,42 @@ class QuanYeuThich(models.Model):
 
     def __str__(self):
         return f"{self.nguoi_dung} yêu thích {self.nha_hang.ten_quan}"
+
+
+# ===========================================================================
+# 9b. BÀI REVIEW ĐÃ LƯU (BOOKMARK BÀI VIẾT)
+# ===========================================================================
+class BaiReviewYeuThich(models.Model):
+    """Người dùng lưu một bài review để xem lại (thay cho lưu quán)."""
+
+    nguoi_dung = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="bai_review_yeu_thich",
+        verbose_name="Người dùng",
+    )
+    bai_review = models.ForeignKey(
+        BaiReview,
+        on_delete=models.CASCADE,
+        related_name="danh_sach_yeu_thich",
+        verbose_name="Bài review",
+    )
+    ngay_tao = models.DateTimeField("Ngày lưu", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Bài review đã lưu"
+        verbose_name_plural = "Bài review đã lưu"
+        ordering = ["-ngay_tao"]
+        # Mỗi người chỉ lưu một bài review một lần
+        constraints = [
+            models.UniqueConstraint(
+                fields=["nguoi_dung", "bai_review"],
+                name="uniq_bai_review_yeu_thich",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.nguoi_dung} lưu bài \"{self.bai_review.tieu_de}\""
 
 
 # ===========================================================================

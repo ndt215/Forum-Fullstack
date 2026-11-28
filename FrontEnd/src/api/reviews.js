@@ -100,22 +100,24 @@ export function thichBinhLuan(id) {
 }
 
 /* ==========================================================================
- * QUÁN YÊU THÍCH
+ * BÀI REVIEW ĐÃ LƯU (BOOKMARK BÀI VIẾT)
  * ========================================================================== */
 
-export function layQuanYeuThich() {
-  return apiFetch(`/api/quan-yeu-thich/${buildQuery({ page_size: 100 })}`);
+export function layBaiReviewYeuThich(params = {}) {
+  return apiFetch(
+    `/api/bai-review-yeu-thich/${buildQuery({ page_size: 100, ...params })}`,
+  );
 }
 
-export function luuQuanYeuThich(nhaHangId) {
-  return apiFetch("/api/quan-yeu-thich/", {
+export function luuBaiReviewYeuThich(baiReviewId) {
+  return apiFetch("/api/bai-review-yeu-thich/", {
     method: "POST",
-    body: { nha_hang: nhaHangId },
+    body: { bai_review: baiReviewId },
   });
 }
 
-export function boLuuQuanYeuThich(id) {
-  return apiFetch(`/api/quan-yeu-thich/${id}/`, { method: "DELETE" });
+export function boLuuBaiReviewYeuThich(id) {
+  return apiFetch(`/api/bai-review-yeu-thich/${id}/`, { method: "DELETE" });
 }
 
 /* ==========================================================================

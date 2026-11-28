@@ -52,7 +52,6 @@ export default function ReviewCard({
 }) {
   const href = to || (id ? `/review/${id}` : '/feed');
   const diem = Number(rating) || 0;
-  const tenQuan = restaurant || 'quán ăn';
   const hienNutLuu = Boolean(onToggleSave) && (saved || allowSave);
 
   return (
@@ -64,8 +63,8 @@ export default function ReviewCard({
           onClick={onToggleSave}
           disabled={saveLoading}
           aria-pressed={saved}
-          aria-label={saved ? `Bỏ lưu ${tenQuan}` : `Lưu ${tenQuan}`}
-          title={saved ? 'Bỏ lưu quán' : 'Lưu quán'}
+          aria-label={saved ? `Bỏ lưu bài: ${title}` : `Lưu bài: ${title}`}
+          title={saved ? 'Bỏ lưu bài viết' : 'Lưu bài viết'}
         >
           {saveLoading ? (
             <Loader2 size={15} className={styles.spin} aria-hidden="true" />

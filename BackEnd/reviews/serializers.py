@@ -14,6 +14,7 @@ from rest_framework import serializers
 
 from .models import (
     BaiReview,
+    BaiReviewYeuThich,
     BaoCao,
     BinhLuan,
     ChamDiem,
@@ -550,6 +551,51 @@ class QuanYeuThichSerializer(serializers.ModelSerializer):
             }
 
         return du_lieu
+
+
+class BaiReviewYeuThichSerializer(serializers.ModelSerializer):
+    """Bài review đã lưu, kèm dữ liệu bài để vẽ thẻ ở trang cá nhân."""
+
+    bai_review_chi_tiet = BaiReviewSerializer(
+        source="bai_review",
+        read_only=True,
+    )
+
+    def validate(self, attrs):
+        """Chặn lưu trùng cùng một bài review."""
+        request = self.context.get("request")
+        bai_review = attrs.get("bai_review")
+
+        if (
+            request
+            and request.user.is_authenticated
+            and bai_review
+            and BaiReviewYeuThich.objects.filter(
+                nguoi_dung=request.user,
+                bai_review=bai_review,
+            ).exists()
+        ):
+            raise serializers.ValidationError(
+                {"bai_review": "Bạn đã lưu bài viết này rồi."}
+            )
+
+        return attrs
+
+    class Meta:
+        model = BaiReviewYeuThich
+        fields = [
+            "id",
+            "nguoi_dung",
+            "bai_review",
+            "bai_review_chi_tiet",
+            "ngay_tao",
+        ]
+        read_only_fields = [
+            "id",
+            "nguoi_dung",
+            "bai_review_chi_tiet",
+            "ngay_tao",
+        ]
 
 
 class TheoDoiSerializer(serializers.ModelSerializer):

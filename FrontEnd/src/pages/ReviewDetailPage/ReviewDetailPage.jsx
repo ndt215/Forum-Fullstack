@@ -30,15 +30,15 @@ import StarPicker from "../../components/StarPicker/StarPicker";
 import ReportModal from "../../components/ReportModal/ReportModal";
 import { useAuth } from "../../context/AuthContext";
 import {
-  boLuuQuanYeuThich,
+  boLuuBaiReviewYeuThich,
   boTheoDoi,
   chamDiemBaiReview,
   guiBinhLuan,
+  layBaiReviewYeuThich,
   layBinhLuan,
   layChiTietBaiReview,
-  layQuanYeuThich,
   layTheoDoi,
-  luuQuanYeuThich,
+  luuBaiReviewYeuThich,
   theoDoiNguoiDung,
   thichBaiReview,
   thichBinhLuan,
@@ -217,10 +217,10 @@ export default function ReviewDetailPage() {
     };
   }, [id]);
 
-  // Trạng thái lưu quán + theo dõi tác giả của người đang đăng nhập.
+  // Trạng thái lưu bài + theo dõi tác giả của người đang đăng nhập.
   useEffect(() => {
     if (!isAuthenticated || !review) {
-      // Xoá trạng thái lưu quán/theo dõi khi đăng xuất hoặc đổi bài.
+      // Xoá trạng thái lưu bài/theo dõi khi đăng xuất hoặc đổi bài.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setSavedEntry(null);
       setFollowEntry(null);
@@ -230,19 +230,16 @@ export default function ReviewDetailPage() {
     let ignore = false;
 
     Promise.allSettled([
-      layQuanYeuThich(),
+      layBaiReviewYeuThich({ bai_review: review.id }),
       layTheoDoi({
         nguoi_theo_doi: user?.id,
         nguoi_duoc_theo_doi: review.nguoi_dung,
       }),
-    ]).then(([quanRes, theoDoiRes]) => {
+    ]).then(([luuRes, theoDoiRes]) => {
       if (ignore) return;
 
-      if (quanRes.status === "fulfilled") {
-        const muc = (quanRes.value?.results || []).find(
-          (item) => item.nha_hang === review.nha_hang,
-        );
-        setSavedEntry(muc || null);
+      if (luuRes.status === "fulfilled") {
+        setSavedEntry((luuRes.value?.results || [])[0] || null);
       }
 
       if (theoDoiRes.status === "fulfilled") {
@@ -290,7 +287,7 @@ export default function ReviewDetailPage() {
     }
   }
 
-  async function xuLyLuuQuan() {
+  async function xuLyLuuBai() {
     if (!isAuthenticated) {
       yeuCauDangNhap();
       return;
@@ -303,10 +300,10 @@ export default function ReviewDetailPage() {
 
     try {
       if (savedEntry) {
-        await boLuuQuanYeuThich(savedEntry.id);
+        await boLuuBaiReviewYeuThich(savedEntry.id);
         setSavedEntry(null);
       } else {
-        const moi = await luuQuanYeuThich(review.nha_hang);
+        const moi = await luuBaiReviewYeuThich(review.id);
         setSavedEntry(moi);
       }
     } catch (loi) {
@@ -592,7 +589,7 @@ export default function ReviewDetailPage() {
                 className={`${styles.actionButton} ${
                   savedEntry ? styles.actionActive : ""
                 }`}
-                onClick={xuLyLuuQuan}
+                onClick={xuLyLuuBai}
                 disabled={savedLoading}
               >
                 {savedEntry ? (
@@ -600,7 +597,7 @@ export default function ReviewDetailPage() {
                 ) : (
                   <Bookmark size={15} aria-hidden="true" />
                 )}
-                {savedEntry ? "Đã lưu quán" : "Lưu quán"}
+                {savedEntry ? "Đã lưu bài" : "Lưu bài"}
               </button>
 
               <button
@@ -747,11 +744,11 @@ export default function ReviewDetailPage() {
                   <button
                     type="button"
                     className={styles.helpfulButton}
-                    onClick={xuLyLuuQuan}
+                    onClick={xuLyLuuBai}
                     disabled={savedLoading}
                   >
                     <Bookmark size={14} aria-hidden="true" />
-                    {savedEntry ? "Bỏ lưu quán" : "Lưu quán"}
+                    {savedEntry ? "Bỏ lưu bài" : "Lưu bài"}
                   </button>
                 </div>
               </div>

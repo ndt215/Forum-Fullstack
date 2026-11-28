@@ -386,6 +386,13 @@
   align-items: center;
 }
 
+.pendingActions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: stretch;
+}
+
 .pendingEdit {
   display: inline-flex;
   align-items: center;
@@ -410,6 +417,35 @@
   border-color: var(--color-primary);
   background: var(--color-primary-soft);
   color: var(--color-primary-dark);
+}
+
+.pendingDelete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid rgba(192, 57, 43, 0.24);
+  border-radius: var(--radius-full);
+  background: #fff;
+  color: var(--color-danger);
+  font-size: 0.66rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+.pendingDelete:hover:not(:disabled) {
+  border-color: rgba(192, 57, 43, 0.4);
+  background: #fdecea;
+}
+
+.pendingDelete:disabled {
+  cursor: progress;
+  opacity: 0.65;
 }
 
 .pendingItem {
@@ -504,9 +540,13 @@
     gap: 6px;
   }
 
-  .pendingEdit {
-    justify-self: flex-start;
+  .pendingActions {
+    flex-direction: row;
     margin-left: 12px;
+  }
+
+  .pendingEdit,
+  .pendingDelete {
     height: 30px;
     padding: 0 10px;
   }

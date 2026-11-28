@@ -70,7 +70,7 @@ export default function AuthPage() {
           <ul className={styles.brandPerks}>
             <li>
               <Sparkles size={14} aria-hidden="true" />
-              Lưu quán yêu thích cho lần ghé sau
+              Lưu bài review để xem lại sau
             </li>
             <li>
               <PenLine size={14} aria-hidden="true" />

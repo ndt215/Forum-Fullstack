@@ -12,10 +12,10 @@ import {
 } from 'lucide-react';
 import ReviewCard from '../../components/ReviewCard/ReviewCard';
 import {
-  boLuuQuanYeuThich,
+  boLuuBaiReviewYeuThich,
+  layBaiReviewYeuThich,
   layDanhSachBaiReview,
-  layQuanYeuThich,
-  luuQuanYeuThich,
+  luuBaiReviewYeuThich,
 } from '../../api/reviews';
 import { baiReviewToCard } from '../../utils/adapters';
 import styles from './FeedPage.module.css';
@@ -39,7 +39,7 @@ const PAGE_SIZE = 9;
 
 /**
  * Feed chỉ hiển thị bài đã được duyệt. Bài đang chờ duyệt hoặc đã bị từ chối
- * chỉ nằm ở trang cá nhân (tab "Đang duyệt") của chính tác giả.
+ * chỉ nằm ở trang cá nhân (tab "Trạng thái bài") của chính tác giả.
  */
 const TRANG_THAI_HIEN_THI = 'da_dang';
 
@@ -59,17 +59,17 @@ export default function FeedPage() {
   const [saveLoadingId, setSaveLoadingId] = useState(null);
   const [saveNote, setSaveNote] = useState('');
 
-  // Quán đã lưu của người dùng: { [nha_hang_id]: quan_yeu_thich_id }
+  // Bài đã lưu của người dùng: { [bai_review_id]: bai_review_yeu_thich_id }
   useEffect(() => {
     let ignore = false;
 
-    layQuanYeuThich()
+    layBaiReviewYeuThich()
       .then((data) => {
         if (ignore) return;
 
         const banDo = {};
         (data?.results || []).forEach((muc) => {
-          banDo[muc.nha_hang] = muc.id;
+          banDo[muc.bai_review] = muc.id;
         });
         setSavedMap(banDo);
       })
@@ -82,30 +82,30 @@ export default function FeedPage() {
     };
   }, []);
 
-  async function xuLyLuuQuan(nhaHangId) {
-    if (!nhaHangId || saveLoadingId) return;
+  async function xuLyLuuBai(baiReviewId) {
+    if (!baiReviewId || saveLoadingId) return;
 
-    const daLuuId = savedMap[nhaHangId];
+    const daLuuId = savedMap[baiReviewId];
 
-    setSaveLoadingId(nhaHangId);
+    setSaveLoadingId(baiReviewId);
     setSaveNote('');
 
     try {
       if (daLuuId) {
-        await boLuuQuanYeuThich(daLuuId);
+        await boLuuBaiReviewYeuThich(daLuuId);
         setSavedMap((truoc) => {
           const sau = { ...truoc };
-          delete sau[nhaHangId];
+          delete sau[baiReviewId];
           return sau;
         });
-        setSaveNote('Đã bỏ lưu quán khỏi bộ sưu tập.');
+        setSaveNote('Đã bỏ lưu bài viết khỏi bộ sưu tập.');
       } else {
-        const moi = await luuQuanYeuThich(nhaHangId);
-        setSavedMap((truoc) => ({ ...truoc, [nhaHangId]: moi.id }));
-        setSaveNote('Đã lưu quán vào bộ sưu tập của bạn.');
+        const moi = await luuBaiReviewYeuThich(baiReviewId);
+        setSavedMap((truoc) => ({ ...truoc, [baiReviewId]: moi.id }));
+        setSaveNote('Đã lưu bài viết vào bộ sưu tập của bạn.');
       }
     } catch (loi) {
-      setSaveNote(loi.message || 'Không cập nhật được quán yêu thích.');
+      setSaveNote(loi.message || 'Không cập nhật được bài viết đã lưu.');
     } finally {
       setSaveLoadingId(null);
     }
@@ -309,12 +309,12 @@ export default function FeedPage() {
                   <ReviewCard
                     key={review.id}
                     {...baiReviewToCard(review)}
-                    saved={Boolean(savedMap[review.nha_hang])}
-                    saveLoading={saveLoadingId === review.nha_hang}
-                    // Feed không hiện nút "Lưu quán"; chỉ hiện nút "bỏ lưu"
+                    saved={Boolean(savedMap[review.id])}
+                    saveLoading={saveLoadingId === review.id}
+                    // Feed không hiện nút "Lưu bài"; chỉ hiện nút "bỏ lưu"
                     // ở những thẻ mà người dùng đã lưu từ trang chi tiết.
                     allowSave={false}
-                    onToggleSave={() => xuLyLuuQuan(review.nha_hang)}
+                    onToggleSave={() => xuLyLuuBai(review.id)}
                   />
                 ))}
               </div>

@@ -6,7 +6,6 @@ import {
   Loader2,
   Lock,
   LogIn,
-  Sparkles,
   UserRound,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
@@ -40,12 +39,6 @@ export default function LoginForm({ onSuccess }) {
     } finally {
       setDangGui(false);
     }
-  }
-
-  function dienTaiKhoanDemo() {
-    setUsername("ngoctran");
-    setPassword("MamMam123!");
-    setError("");
   }
 
   return (

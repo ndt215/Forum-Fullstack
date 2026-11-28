@@ -12,7 +12,7 @@ from . import views
 
 router = DefaultRouter()
 
-# Đăng ký 11 endpoint tương ứng 12 bảng nghiệp vụ
+# Đăng ký 12 endpoint tương ứng 13 bảng nghiệp vụ
 # (lượt thích bình luận dùng action /api/binh-luan/{id}/thich/ thay vì router riêng)
 router.register("nguoi-dung", views.NguoiDungViewSet, basename="nguoi-dung")
 router.register("nha-hang", views.NhaHangViewSet, basename="nha-hang")
@@ -23,6 +23,11 @@ router.register("hinh-anh", views.HinhAnhViewSet, basename="hinh-anh")
 router.register("binh-luan", views.BinhLuanViewSet, basename="binh-luan")
 router.register("luot-thich", views.LuotThichViewSet, basename="luot-thich")
 router.register("quan-yeu-thich", views.QuanYeuThichViewSet, basename="quan-yeu-thich")
+router.register(
+    "bai-review-yeu-thich",
+    views.BaiReviewYeuThichViewSet,
+    basename="bai-review-yeu-thich",
+)
 router.register("theo-doi", views.TheoDoiViewSet, basename="theo-doi")
 router.register("bao-cao", views.BaoCaoViewSet, basename="bao-cao")
 
