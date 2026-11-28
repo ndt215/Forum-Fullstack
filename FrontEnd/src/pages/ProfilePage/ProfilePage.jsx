@@ -5,6 +5,7 @@ import {
   Award,
   Bookmark,
   CalendarDays,
+  CheckCircle2,
   Clock,
   Loader2,
   PenLine,
@@ -30,12 +31,13 @@ import styles from "./ProfilePage.module.css";
 
 const TABS = [
   { id: "posts", label: "Bài đã đăng", icon: PenLine },
-  { id: "pending", label: "Đang duyệt", icon: Clock },
+  { id: "pending", label: "Trạng thái bài", icon: Clock },
   { id: "saved", label: "Quán đã lưu", icon: Bookmark },
 ];
 
 const NHAN_TRANG_THAI = {
   cho_duyet: "Đang chờ duyệt",
+  da_dang: "Đã đăng",
   bi_tu_choi: "Bị từ chối",
   an: "Đã ẩn",
 };
@@ -60,12 +62,9 @@ export default function ProfilePage() {
   const tab =
     tabParam === "saved" || tabParam === "pending" ? tabParam : "posts";
 
-  // Bài đã đăng (đã được duyệt) và bài đang chờ duyệt / bị từ chối.
+  // Bài đã đăng (đã được duyệt) — tab trạng thái dùng toàn bộ `reviews`.
   const publishedReviews = reviews.filter(
     (review) => review.status === "da_dang",
-  );
-  const pendingReviews = reviews.filter(
-    (review) => review.status !== "da_dang",
   );
 
   // Quán đã lưu: { [nha_hang_id]: quan_yeu_thich_id } để vẽ nút lưu/bỏ lưu.
@@ -353,7 +352,7 @@ export default function ProfilePage() {
                 item.id === "posts"
                   ? publishedReviews.length
                   : item.id === "pending"
-                    ? pendingReviews.length
+                    ? reviews.length
                     : savedPlaces.length;
 
               return (
@@ -401,26 +400,38 @@ export default function ProfilePage() {
               ) : (
                 <div className={styles.reviewGrid}>
                   {publishedReviews.map((review) => (
-                    <ReviewCard
-                      key={review.id}
-                      {...review}
-                      saved={Boolean(savedMap[review.restaurantId])}
-                      saveLoading={saveLoadingId === review.restaurantId}
-                      onToggleSave={() => xuLyLuuQuan(review.restaurantId)}
-                    />
+                    <div key={review.id} className={styles.postCell}>
+                      <div className={styles.postTools}>
+                        <Link
+                          to={`/review/${review.id}/edit`}
+                          className={styles.editPostLink}
+                          aria-label={`Sửa bài ${review.title}`}
+                        >
+                          <Pencil size={13} aria-hidden="true" />
+                          Sửa bài
+                        </Link>
+                      </div>
+
+                      <ReviewCard
+                        {...review}
+                        saved={Boolean(savedMap[review.restaurantId])}
+                        saveLoading={saveLoadingId === review.restaurantId}
+                        onToggleSave={() => xuLyLuuQuan(review.restaurantId)}
+                      />
+                    </div>
                   ))}
                 </div>
               )
             ) : tab === "pending" ? (
-              pendingReviews.length === 0 ? (
+              reviews.length === 0 ? (
                 <div className={styles.emptyState}>
                   <span className={styles.emptyIcon} aria-hidden="true">
                     <Clock size={26} />
                   </span>
-                  <h3>Không có bài nào đang chờ duyệt</h3>
+                  <h3>Chưa có bài viết nào</h3>
                   <p>
-                    Bài bạn gửi sẽ xuất hiện ở đây cho tới khi quản trị viên
-                    duyệt xong, kèm lý do nếu bài bị từ chối.
+                    Bài bạn gửi sẽ xuất hiện ở đây kèm trạng thái duyệt: đang
+                    chờ duyệt, đã đăng hoặc bị từ chối.
                   </p>
                   <Link to="/create" className={styles.emptyButton}>
                     <PenLine size={14} aria-hidden="true" />
@@ -430,68 +441,84 @@ export default function ProfilePage() {
               ) : (
                 <div className={styles.pendingList}>
                   <p className={styles.pendingIntro}>
-                    Bài bạn gửi sẽ nằm ở đây cho tới khi quản trị viên duyệt
-                    xong. Nếu bài bị từ chối, lý do sẽ hiện ngay dưới tiêu đề.
+                    Tất cả bài bạn đã gửi: đang chờ duyệt, đã đăng hoặc bị từ
+                    chối. Bấm “Sửa” để chỉnh sửa bất kỳ bài nào; bài bị từ chối
+                    hiện kèm lý do.
                   </p>
 
-                  {pendingReviews.map((review) => {
+                  {reviews.map((review) => {
                     const biTuChoi = review.status === "bi_tu_choi";
+                    const daDang = review.status === "da_dang";
 
                     return (
-                      <Link
-                        key={review.id}
-                        to={`/review/${review.id}`}
-                        className={styles.pendingItem}
-                      >
-                        {review.image ? (
-                          <img
-                            className={styles.pendingThumb}
-                            src={review.image}
-                            alt=""
-                            loading="lazy"
-                          />
-                        ) : (
-                          <span
-                            className={styles.pendingThumb}
-                            aria-hidden="true"
-                          />
-                        )}
-
-                        <span className={styles.pendingBody}>
-                          <span
-                            className={`${styles.pendingBadge} ${
-                              biTuChoi
-                                ? styles.badgeRejected
-                                : styles.badgeWaiting
-                            }`}
-                          >
-                            {biTuChoi ? (
-                              <XCircle size={12} aria-hidden="true" />
-                            ) : (
-                              <Clock size={12} aria-hidden="true" />
-                            )}
-                            {NHAN_TRANG_THAI[review.status] ||
-                              review.statusLabel}
-                          </span>
-
-                          <strong className={styles.pendingTitle}>
-                            {review.title}
-                          </strong>
-
-                          <span className={styles.pendingMeta}>
-                            {review.restaurant}
-                            {review.area ? ` · ${review.area}` : ""} · Gửi{" "}
-                            {review.time}
-                          </span>
-
-                          {biTuChoi && review.rejectReason && (
-                            <span className={styles.pendingReason}>
-                              <strong>Lý do từ chối:</strong>{" "}
-                              {review.rejectReason}
-                            </span>
+                      <div key={review.id} className={styles.pendingRow}>
+                        <Link
+                          to={`/review/${review.id}`}
+                          className={styles.pendingItem}
+                        >
+                          {review.image ? (
+                            <img
+                              className={styles.pendingThumb}
+                              src={review.image}
+                              alt=""
+                              loading="lazy"
+                            />
+                          ) : (
+                            <span
+                              className={styles.pendingThumb}
+                              aria-hidden="true"
+                            />
                           )}
-                        </span>
-                      </Link>
+
+                          <span className={styles.pendingBody}>
+                            <span
+                              className={`${styles.pendingBadge} ${
+                                daDang
+                                  ? styles.badgePublished
+                                  : biTuChoi
+                                    ? styles.badgeRejected
+                                    : styles.badgeWaiting
+                              }`}
+                            >
+                              {daDang ? (
+                                <CheckCircle2 size={12} aria-hidden="true" />
+                              ) : biTuChoi ? (
+                                <XCircle size={12} aria-hidden="true" />
+                              ) : (
+                                <Clock size={12} aria-hidden="true" />
+                              )}
+                              {NHAN_TRANG_THAI[review.status] ||
+                                review.statusLabel}
+                            </span>
+
+                            <strong className={styles.pendingTitle}>
+                              {review.title}
+                            </strong>
+
+                            <span className={styles.pendingMeta}>
+                              {review.restaurant}
+                              {review.area ? ` · ${review.area}` : ""} · Gửi{" "}
+                              {review.time}
+                            </span>
+
+                            {biTuChoi && review.rejectReason && (
+                              <span className={styles.pendingReason}>
+                                <strong>Lý do từ chối:</strong>{" "}
+                                {review.rejectReason}
+                              </span>
+                            )}
+                          </span>
+                        </Link>
+
+                        <Link
+                          to={`/review/${review.id}/edit`}
+                          className={styles.pendingEdit}
+                          aria-label={`Sửa bài ${review.title}`}
+                        >
+                          <Pencil size={13} aria-hidden="true" />
+                          Sửa
+                        </Link>
+                      </div>
                     );
                   })}
                 </div>

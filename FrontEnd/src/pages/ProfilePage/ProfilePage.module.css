@@ -379,6 +379,39 @@
   line-height: 1.6;
 }
 
+.pendingRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+}
+
+.pendingEdit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-full);
+  background: #fff;
+  color: var(--color-ink-soft);
+  font-size: 0.66rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.pendingEdit:hover {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-dark);
+}
+
 .pendingItem {
   display: grid;
   grid-template-columns: 104px minmax(0, 1fr);
@@ -436,6 +469,11 @@
   color: #a93226;
 }
 
+.badgePublished {
+  background: #edf8f1;
+  color: #257046;
+}
+
 .pendingTitle {
   font-family: var(--font-display);
   font-size: 1.02rem;
@@ -461,6 +499,18 @@
 }
 
 @media (max-width: 560px) {
+  .pendingRow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .pendingEdit {
+    justify-self: flex-start;
+    margin-left: 12px;
+    height: 30px;
+    padding: 0 10px;
+  }
+
   .pendingItem {
     grid-template-columns: 76px minmax(0, 1fr);
     gap: 11px;
@@ -520,6 +570,41 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
+}
+
+.postCell {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.postTools {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.editPostLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-full);
+  background: #fff;
+  color: var(--color-ink-soft);
+  font-size: 0.66rem;
+  font-weight: 600;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.editPostLink:hover {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-dark);
 }
 
 .emptyState {

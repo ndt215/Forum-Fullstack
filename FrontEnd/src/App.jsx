@@ -91,6 +91,7 @@ function AppRoutes() {
 
         <Route element={<ProtectedRoute />}>
           <Route path="/create" element={<CreatePostPage />} />
+          <Route path="/review/:id/edit" element={<CreatePostPage />} />
           <Route path="/profile" element={<ProfilePage />} />
         </Route>
 

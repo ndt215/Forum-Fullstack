@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowLeft,
@@ -28,7 +28,16 @@ import {
   taoNhaHang,
   taoTheMonAn,
 } from '../../api/catalog';
-import { chamDiemBaiReview, taiAnhBaiReview, taoBaiReview } from '../../api/reviews';
+import {
+  capNhatAnhBaiReview,
+  capNhatBaiReview,
+  capNhatChamDiem,
+  chamDiemBaiReview,
+  layChiTietBaiReview,
+  taiAnhBaiReview,
+  taoBaiReview,
+  xoaAnhBaiReview,
+} from '../../api/reviews';
 import {
   cuisineLabel,
   formatScore,
@@ -85,13 +94,17 @@ const TAO_HINH_QUAN_RONG = {
 };
 
 /**
- * Trang đăng review: ghi trực tiếp vào BackEnd qua REST API.
+ * Trang đăng / chỉnh sửa review: ghi trực tiếp vào BackEnd qua REST API.
  *
- * Luồng: (tạo quán nếu cần) -> tạo bài review -> tải ảnh -> chấm điểm.
+ * - `/create`: tạo bài mới (tạo quán nếu cần -> tạo bài -> tải ảnh -> chấm điểm).
+ * - `/review/:id/edit`: nạp bài đã có rồi PATCH nội dung, ảnh và điểm đánh giá.
  */
 export default function CreatePostPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { id } = useParams();
+  const editId = id ? Number(id) : null;
+  const editing = Boolean(editId);
 
   const [restaurants, setRestaurants] = useState([]);
   const [restaurantsLoading, setRestaurantsLoading] = useState(true);
@@ -118,6 +131,7 @@ export default function CreatePostPage() {
 
   const [images, setImages] = useState([]);
   const [coverIndex, setCoverIndex] = useState(0);
+  const [deletedImageIds, setDeletedImageIds] = useState([]);
   const previewUrls = useRef([]);
   const uploadedRef = useRef(new Set());
 
@@ -127,6 +141,8 @@ export default function CreatePostPage() {
   const [progress, setProgress] = useState('');
   const [createdReview, setCreatedReview] = useState(null);
   const [ratingDone, setRatingDone] = useState(false);
+  const [ratingId, setRatingId] = useState(null);
+  const [loadingEdit, setLoadingEdit] = useState(editing);
 
   /* ---------------------------------------------------------------- */
   /* Tải danh mục quán + thẻ                                           */
@@ -156,6 +172,84 @@ export default function CreatePostPage() {
       ignore = true;
     };
   }, []);
+
+  /* ---------------------------------------------------------------- */
+  /* Nạp bài viết khi chỉnh sửa                                        */
+  /* ---------------------------------------------------------------- */
+  useEffect(() => {
+    if (!editing) return undefined;
+
+    let ignore = false;
+
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setLoadingEdit(true);
+
+    layChiTietBaiReview(editId)
+      .then((data) => {
+        if (ignore) return;
+
+        if (user?.id && data.nguoi_dung !== user.id) {
+          setError('Bạn chỉ có thể chỉnh sửa bài viết của mình.');
+          navigate(`/review/${editId}`, { replace: true });
+          return;
+        }
+
+        setTitle(data.tieu_de || '');
+        setContent(data.noi_dung || '');
+        setVideoUrl(data.video_url || '');
+        setSelectedTagIds(
+          (data.danh_sach_the || []).map((the) => the.id),
+        );
+
+        const [quanHuyen = '', ...phanConLai] = (data.khu_vuc || '').split(',');
+        setSelectedRestaurant({
+          id: data.nha_hang,
+          ten_quan: data.ten_nha_hang || 'Quán ăn',
+          dia_chi: data.dia_chi_quan || '',
+          quan_huyen: quanHuyen.trim(),
+          thanh_pho: phanConLai.join(',').trim(),
+          loai_am_thuc: data.loai_am_thuc,
+          khoang_gia: data.khoang_gia,
+        });
+
+        const danhSachAnh = data.hinh_anh || [];
+        setImages(
+          danhSachAnh.map((anh) => ({
+            id: `existing-${anh.id}`,
+            hinhAnhId: anh.id,
+            preview: anh.url || anh.hinh_anh,
+            existing: true,
+          })),
+        );
+
+        const viTriAnhBia = danhSachAnh.findIndex((anh) => anh.la_anh_bia);
+        setCoverIndex(viTriAnhBia >= 0 ? viTriAnhBia : 0);
+
+        if (data.diem_cua_toi) {
+          setRatingId(data.diem_cua_toi.id);
+          setRatings({
+            vi_giac: data.diem_cua_toi.vi_giac,
+            khong_gian: data.diem_cua_toi.khong_gian,
+            phuc_vu: data.diem_cua_toi.phuc_vu,
+            gia_ca: data.diem_cua_toi.gia_ca,
+          });
+        }
+      })
+      .catch((loi) => {
+        if (!ignore) {
+          setError(
+            loi.message || 'Không tải được bài viết để chỉnh sửa.',
+          );
+        }
+      })
+      .finally(() => {
+        if (!ignore) setLoadingEdit(false);
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, [editId, editing, navigate, user?.id]);
 
   // Giải phóng URL xem trước khi rời trang.
   useEffect(
@@ -229,15 +323,27 @@ export default function CreatePostPage() {
   }
 
   function xoaAnh(id) {
-    const anhCanXoa = images.find((anh) => anh.id === id);
-    if (anhCanXoa) URL.revokeObjectURL(anhCanXoa.preview);
+    const viTri = images.findIndex((anh) => anh.id === id);
+    if (viTri < 0) return;
+
+    const anhCanXoa = images[viTri];
+
+    if (anhCanXoa.existing) {
+      // Ảnh đã có trên server: chỉ xoá thật khi bấm lưu bài.
+      setDeletedImageIds((truoc) => [...truoc, anhCanXoa.hinhAnhId]);
+    } else {
+      URL.revokeObjectURL(anhCanXoa.preview);
+    }
 
     const conLai = images.filter((anh) => anh.id !== id);
     setImages(conLai);
 
-    if (coverIndex >= conLai.length) {
-      setCoverIndex(0);
-    }
+    setCoverIndex((truoc) => {
+      if (!conLai.length) return 0;
+      if (viTri < truoc) return truoc - 1;
+      if (viTri === truoc) return 0;
+      return Math.min(truoc, conLai.length - 1);
+    });
   }
 
   /* ---------------------------------------------------------------- */
@@ -338,6 +444,29 @@ export default function CreatePostPage() {
     return loi;
   }
 
+  async function damBaoNhaHang() {
+    if (!showNewRestaurant) return selectedRestaurant?.id;
+
+    setProgress('Đang thêm quán mới…');
+    const quanMoi = await taoNhaHang({
+      ten_quan: newRestaurant.ten_quan.trim(),
+      dia_chi: newRestaurant.dia_chi.trim(),
+      quan_huyen: newRestaurant.quan_huyen.trim(),
+      thanh_pho: newRestaurant.thanh_pho,
+      loai_am_thuc: newRestaurant.loai_am_thuc,
+      gia_tu: Number(newRestaurant.gia_tu) || 0,
+      gia_den: Number(newRestaurant.gia_den) || 0,
+      so_dien_thoai: newRestaurant.so_dien_thoai.trim(),
+      gio_mo_cua: newRestaurant.gio_mo_cua || null,
+      gio_dong_cua: newRestaurant.gio_dong_cua || null,
+    });
+
+    setRestaurants((truoc) => [quanMoi, ...truoc]);
+    setSelectedRestaurant(quanMoi);
+    setShowNewRestaurant(false);
+    return quanMoi.id;
+  }
+
   async function xuLyDangBai(event) {
     event.preventDefault();
 
@@ -350,6 +479,11 @@ export default function CreatePostPage() {
       return;
     }
 
+    if (editing) {
+      await luuChinhSua();
+      return;
+    }
+
     setFieldErrors({});
     setError('');
     setProgress('');
@@ -358,29 +492,8 @@ export default function CreatePostPage() {
     let review = createdReview;
 
     try {
-      let nhaHangId = selectedRestaurant?.id;
-
       if (!review) {
-        if (showNewRestaurant) {
-          setProgress('Đang thêm quán mới…');
-          const quanMoi = await taoNhaHang({
-            ten_quan: newRestaurant.ten_quan.trim(),
-            dia_chi: newRestaurant.dia_chi.trim(),
-            quan_huyen: newRestaurant.quan_huyen.trim(),
-            thanh_pho: newRestaurant.thanh_pho,
-            loai_am_thuc: newRestaurant.loai_am_thuc,
-            gia_tu: Number(newRestaurant.gia_tu) || 0,
-            gia_den: Number(newRestaurant.gia_den) || 0,
-            so_dien_thoai: newRestaurant.so_dien_thoai.trim(),
-            gio_mo_cua: newRestaurant.gio_mo_cua || null,
-            gio_dong_cua: newRestaurant.gio_dong_cua || null,
-          });
-
-          nhaHangId = quanMoi.id;
-          setRestaurants((truoc) => [quanMoi, ...truoc]);
-          setSelectedRestaurant(quanMoi);
-          setShowNewRestaurant(false);
-        }
+        const nhaHangId = await damBaoNhaHang();
 
         setProgress('Đang đăng bài review…');
         review = await taoBaiReview({
@@ -434,6 +547,77 @@ export default function CreatePostPage() {
     }
   }
 
+  /**
+   * Lưu thay đổi cho bài đã có: PATCH nội dung -> ảnh -> điểm đánh giá.
+   * Áp dụng cho cả bài đã duyệt, đang chờ duyệt và bị từ chối.
+   */
+  async function luuChinhSua() {
+    setFieldErrors({});
+    setError('');
+    setProgress('');
+    setSubmitting(true);
+
+    try {
+      const nhaHangId = await damBaoNhaHang();
+
+      setProgress('Đang lưu bài review…');
+      await capNhatBaiReview(editId, {
+        nha_hang: nhaHangId,
+        tieu_de: title.trim(),
+        noi_dung: content.trim(),
+        video_url: videoUrl.trim(),
+        the_mon_an: selectedTagIds,
+      });
+
+      for (const hinhAnhId of deletedImageIds) {
+        setProgress('Đang xoá ảnh cũ…');
+        await xoaAnhBaiReview(hinhAnhId);
+      }
+
+      for (let index = 0; index < images.length; index += 1) {
+        const image = images[index];
+        setProgress(`Đang cập nhật ảnh ${index + 1}/${images.length}…`);
+
+        if (image.existing) {
+          await capNhatAnhBaiReview(image.hinhAnhId, {
+            la_anh_bia: index === coverIndex,
+            thu_tu: index,
+            mo_ta: title.trim(),
+          });
+        } else if (!uploadedRef.current.has(image.id)) {
+          await taiAnhBaiReview({
+            reviewId: editId,
+            file: image.file,
+            laAnhBia: index === coverIndex,
+            thuTu: index,
+            moTa: title.trim(),
+          });
+          uploadedRef.current.add(image.id);
+        }
+      }
+
+      setProgress('Đang cập nhật điểm đánh giá…');
+
+      if (ratingId) {
+        await capNhatChamDiem(ratingId, ratings);
+      } else {
+        try {
+          await chamDiemBaiReview({ bai_review: editId, ...ratings });
+        } catch (loiDiem) {
+          if (loiDiem.status !== 400) throw loiDiem;
+        }
+      }
+
+      setProgress('Đã lưu! Đang mở bài review…');
+      navigate(`/review/${editId}`);
+    } catch (loiApi) {
+      setError(loiApi.message || 'Lưu thay đổi thất bại. Vui lòng thử lại.');
+      setProgress('');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   /* ---------------------------------------------------------------- */
   /* Dữ liệu hiển thị                                                  */
   /* ---------------------------------------------------------------- */
@@ -461,24 +645,50 @@ export default function CreatePostPage() {
   );
   const tagDaChon = tags.filter((the) => selectedTagIds.includes(the.id));
 
+  if (editing && loadingEdit) {
+    return (
+      <div className={styles.page}>
+        <div className="container">
+          <div className={styles.editLoading} role="status" aria-live="polite">
+            <Loader2 size={26} className={styles.spin} aria-hidden="true" />
+            <p>Đang tải bài viết để chỉnh sửa…</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={styles.page}>
       <div className="container">
-        <Link to="/feed" className={styles.backLink}>
+        <Link
+          to={editing ? `/review/${editId}` : '/feed'}
+          className={styles.backLink}
+        >
           <ArrowLeft size={15} aria-hidden="true" />
-          Quay lại Feed
+          {editing ? 'Quay lại bài viết' : 'Quay lại Feed'}
         </Link>
 
         <header className={styles.pageHeader}>
           <span className="eyebrow">
             <Sparkles size={13} aria-hidden="true" />
-            Chia sẻ trải nghiệm
+            {editing ? 'Cập nhật bài viết' : 'Chia sẻ trải nghiệm'}
           </span>
           <h1>
-            Kể lại <em>bữa ăn</em> của bạn
+            {editing ? (
+              <>
+                Chỉnh sửa <em>bài review</em>
+              </>
+            ) : (
+              <>
+                Kể lại <em>bữa ăn</em> của bạn
+              </>
+            )}
           </h1>
           <p>
-            Một review chân thành có thể giúp ai đó tìm được quán ngon.
+            {editing
+              ? 'Cập nhật nội dung, ảnh và điểm đánh giá. Trạng thái duyệt của bài được giữ nguyên.'
+              : 'Một review chân thành có thể giúp ai đó tìm được quán ngon.'}
           </p>
         </header>
 
@@ -887,7 +1097,11 @@ export default function CreatePostPage() {
                 </span>
                 <div>
                   <h2 id="section-photos">Hình ảnh món ăn</h2>
-                  <p>Ảnh được tải lên sau khi bài review được tạo.</p>
+                  <p>
+                    {editing
+                      ? 'Thêm ảnh mới, xoá ảnh cũ hoặc đổi ảnh bìa cho bài viết.'
+                      : 'Ảnh được tải lên sau khi bài review được tạo.'}
+                  </p>
                 </div>
               </div>
 
@@ -1121,11 +1335,15 @@ export default function CreatePostPage() {
 
             <div className={styles.formActions}>
               <p>
-                Bằng việc đăng bài, bạn đồng ý chia sẻ trải nghiệm một cách trung
-                thực và tôn trọng cộng đồng.
+                {editing
+                  ? 'Thay đổi được lưu vào bài viết hiện tại; trạng thái duyệt không thay đổi.'
+                  : 'Bằng việc đăng bài, bạn đồng ý chia sẻ trải nghiệm một cách trung thực và tôn trọng cộng đồng.'}
               </p>
               <div>
-                <Link to="/feed" className={styles.cancelButton}>
+                <Link
+                  to={editing ? `/review/${editId}` : '/feed'}
+                  className={styles.cancelButton}
+                >
                   Hủy
                 </Link>
                 <button
@@ -1139,7 +1357,13 @@ export default function CreatePostPage() {
                   ) : (
                     <PenLine size={16} aria-hidden="true" />
                   )}
-                  {submitting ? 'Đang đăng…' : 'Đăng review'}
+                  {submitting
+                    ? editing
+                      ? 'Đang lưu…'
+                      : 'Đang đăng…'
+                    : editing
+                      ? 'Lưu thay đổi'
+                      : 'Đăng review'}
                 </button>
               </div>
             </div>

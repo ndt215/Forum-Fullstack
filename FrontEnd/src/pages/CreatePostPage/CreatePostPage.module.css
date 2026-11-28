@@ -2,6 +2,21 @@
   padding: 22px 0 12px;
 }
 
+.editLoading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 55vh;
+  color: var(--color-muted);
+  font-size: 0.82rem;
+}
+
+.editLoading svg {
+  color: var(--color-primary);
+}
+
 .backLink {
   display: inline-flex;
   align-items: center;

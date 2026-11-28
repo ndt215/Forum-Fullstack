@@ -62,6 +62,16 @@ export function taiAnhBaiReview({
   return apiFetch("/api/hinh-anh/", { method: "POST", body: form });
 }
 
+/** Cập nhật thông tin một ảnh đã có (ảnh bìa, thứ tự, mô tả). */
+export function capNhatAnhBaiReview(id, payload) {
+  return apiFetch(`/api/hinh-anh/${id}/`, { method: "PATCH", body: payload });
+}
+
+/** Xoá một ảnh của bài review. */
+export function xoaAnhBaiReview(id) {
+  return apiFetch(`/api/hinh-anh/${id}/`, { method: "DELETE" });
+}
+
 /* ==========================================================================
  * BÌNH LUẬN
  * ========================================================================== */
