@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   AlertCircle,
   Award,
@@ -15,35 +15,31 @@ import {
   Sparkles,
   UtensilsCrossed,
   XCircle,
-} from 'lucide-react';
-import ReviewCard from '../../components/ReviewCard/ReviewCard';
-import ProfileEditModal from '../../components/ProfileEditModal/ProfileEditModal';
-import { useAuth } from '../../context/AuthContext';
+} from "lucide-react";
+import ReviewCard from "../../components/ReviewCard/ReviewCard";
+import ProfileEditModal from "../../components/ProfileEditModal/ProfileEditModal";
+import { useAuth } from "../../context/AuthContext";
 import {
   boLuuQuanYeuThich,
   layDanhSachBaiReview,
   layQuanYeuThich,
   layTheoDoi,
   luuQuanYeuThich,
-} from '../../api/reviews';
-import { baiReviewToCard, quanYeuThichToCard } from '../../utils/adapters';
-import {
-  formatCompact,
-  formatDate,
-  initials,
-} from '../../utils/format';
-import styles from './ProfilePage.module.css';
+} from "../../api/reviews";
+import { baiReviewToCard, quanYeuThichToCard } from "../../utils/adapters";
+import { formatCompact, formatDate, initials } from "../../utils/format";
+import styles from "./ProfilePage.module.css";
 
 const TABS = [
-  { id: 'posts', label: 'Bài đã đăng', icon: PenLine },
-  { id: 'pending', label: 'Đang duyệt', icon: Clock },
-  { id: 'saved', label: 'Quán đã lưu', icon: Bookmark },
+  { id: "posts", label: "Bài đã đăng", icon: PenLine },
+  { id: "pending", label: "Đang duyệt", icon: Clock },
+  { id: "saved", label: "Quán đã lưu", icon: Bookmark },
 ];
 
 const NHAN_TRANG_THAI = {
-  cho_duyet: 'Đang chờ duyệt',
-  bi_tu_choi: 'Bị từ chối',
-  an: 'Đã ẩn',
+  cho_duyet: "Đang chờ duyệt",
+  bi_tu_choi: "Bị từ chối",
+  an: "Đã ẩn",
 };
 
 export default function ProfilePage() {
@@ -54,20 +50,25 @@ export default function ProfilePage() {
   const [savedPlaces, setSavedPlaces] = useState([]);
   const [followerCount, setFollowerCount] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
-  const [shareNote, setShareNote] = useState('');
+  const [shareNote, setShareNote] = useState("");
   const [saveLoadingId, setSaveLoadingId] = useState(null);
-  const [saveNote, setSaveNote] = useState('');
+  const [saveNote, setSaveNote] = useState("");
   const [editOpen, setEditOpen] = useState(false);
-  const [editNote, setEditNote] = useState('');
+  const [editNote, setEditNote] = useState("");
 
-  const tabParam = searchParams.get('tab');
-  const tab = tabParam === 'saved' || tabParam === 'pending' ? tabParam : 'posts';
+  const tabParam = searchParams.get("tab");
+  const tab =
+    tabParam === "saved" || tabParam === "pending" ? tabParam : "posts";
 
   // Bài đã đăng (đã được duyệt) và bài đang chờ duyệt / bị từ chối.
-  const publishedReviews = reviews.filter((review) => review.status === 'da_dang');
-  const pendingReviews = reviews.filter((review) => review.status !== 'da_dang');
+  const publishedReviews = reviews.filter(
+    (review) => review.status === "da_dang",
+  );
+  const pendingReviews = reviews.filter(
+    (review) => review.status !== "da_dang",
+  );
 
   // Quán đã lưu: { [nha_hang_id]: quan_yeu_thich_id } để vẽ nút lưu/bỏ lưu.
   const savedMap = useMemo(() => {
@@ -86,20 +87,20 @@ export default function ProfilePage() {
     const daLuuId = savedMap[nhaHangId];
 
     setSaveLoadingId(nhaHangId);
-    setSaveNote('');
+    setSaveNote("");
 
     try {
       if (daLuuId) {
         await boLuuQuanYeuThich(daLuuId);
         setSavedPlaces((truoc) => truoc.filter((muc) => muc.id !== daLuuId));
-        setSaveNote('Đã bỏ lưu quán khỏi bộ sưu tập.');
+        setSaveNote("Đã bỏ lưu quán khỏi bộ sưu tập.");
       } else {
         const moi = await luuQuanYeuThich(nhaHangId);
         setSavedPlaces((truoc) => [moi, ...truoc]);
-        setSaveNote('Đã lưu quán vào bộ sưu tập của bạn.');
+        setSaveNote("Đã lưu quán vào bộ sưu tập của bạn.");
       }
     } catch (loi) {
-      setSaveNote(loi.message || 'Không cập nhật được quán yêu thích.');
+      setSaveNote(loi.message || "Không cập nhật được quán yêu thích.");
     } finally {
       setSaveLoadingId(null);
     }
@@ -108,10 +109,10 @@ export default function ProfilePage() {
   function doiTab(tabMoi) {
     const thamSoMoi = new URLSearchParams(searchParams);
 
-    if (tabMoi === 'posts') {
-      thamSoMoi.delete('tab');
+    if (tabMoi === "posts") {
+      thamSoMoi.delete("tab");
     } else {
-      thamSoMoi.set('tab', tabMoi);
+      thamSoMoi.set("tab", tabMoi);
     }
 
     setSearchParams(thamSoMoi, { replace: true });
@@ -125,13 +126,13 @@ export default function ProfilePage() {
     // Bật trạng thái tải trước khi gọi API (fetch nằm trong effect).
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoading(true);
-    setError('');
+    setError("");
 
     Promise.allSettled([
       layDanhSachBaiReview({
         nguoi_dung: user.id,
         page_size: 100,
-        ordering: '-ngay_tao',
+        ordering: "-ngay_tao",
       }),
       layQuanYeuThich(),
       layTheoDoi({ nguoi_duoc_theo_doi: user.id }),
@@ -139,19 +140,19 @@ export default function ProfilePage() {
       .then(([reviewRes, savedRes, followRes]) => {
         if (ignore) return;
 
-        if (reviewRes.status === 'fulfilled') {
+        if (reviewRes.status === "fulfilled") {
           setReviews((reviewRes.value?.results || []).map(baiReviewToCard));
         } else {
           setError(
-            reviewRes.reason?.message || 'Không tải được bài review của bạn.',
+            reviewRes.reason?.message || "Không tải được bài review của bạn.",
           );
         }
 
-        if (savedRes.status === 'fulfilled') {
+        if (savedRes.status === "fulfilled") {
           setSavedPlaces(savedRes.value?.results || []);
         }
 
-        if (followRes.status === 'fulfilled') {
+        if (followRes.status === "fulfilled") {
           setFollowerCount(followRes.value?.count || 0);
         }
       })
@@ -169,17 +170,17 @@ export default function ProfilePage() {
 
     try {
       await navigator.clipboard.writeText(url);
-      setShareNote('Đã sao chép liên kết hồ sơ.');
+      setShareNote("Đã sao chép liên kết hồ sơ.");
     } catch {
-      setShareNote('Không sao chép được — hãy copy trên thanh địa chỉ.');
+      setShareNote("Không sao chép được — hãy copy trên thanh địa chỉ.");
     }
 
-    setTimeout(() => setShareNote(''), 3200);
+    setTimeout(() => setShareNote(""), 3200);
   }
 
   function xuLyDaCapNhatHoSo() {
-    setEditNote('Đã cập nhật thông tin cá nhân.');
-    setTimeout(() => setEditNote(''), 3200);
+    setEditNote("Đã cập nhật thông tin cá nhân.");
+    setTimeout(() => setEditNote(""), 3200);
   }
 
   if (!user) return null;
@@ -192,10 +193,10 @@ export default function ProfilePage() {
   const soBaiDaDang = publishedReviews.length;
   const thanhVienBadge =
     soBaiDaDang >= 3
-      ? 'Thành viên tích cực'
+      ? "Thành viên tích cực"
       : soBaiDaDang >= 1
-        ? 'Foodie mới'
-        : 'Thành viên mới';
+        ? "Foodie mới"
+        : "Thành viên mới";
 
   if (loading) {
     return (
@@ -246,7 +247,7 @@ export default function ProfilePage() {
               <span className={styles.handle}>@{user.username}</span>
               <p className={styles.bio}>
                 {user.tieu_su ||
-                  'Thành viên Măm Măm — mỗi bữa ăn là một câu chuyện để kể lại.'}
+                  "Thành viên Măm Măm — mỗi bữa ăn là một câu chuyện để kể lại."}
               </p>
 
               <div className={styles.meta}>
@@ -256,9 +257,9 @@ export default function ProfilePage() {
                 </span>
                 <span>
                   <Award size={13} aria-hidden="true" />
-                  {user.vai_tro === 'quan_tri_vien'
-                    ? 'Quản trị viên'
-                    : 'Thành viên'}
+                  {user.vai_tro === "quan_tri_vien"
+                    ? "Quản trị viên"
+                    : "Thành viên"}
                 </span>
               </div>
 
@@ -317,23 +318,6 @@ export default function ProfilePage() {
               </div>
             </dl>
           </div>
-
-          <div className={styles.achievements} aria-label="Thành tích">
-            <span>
-              <Award size={14} aria-hidden="true" />
-              {soBaiDaDang >= 3 ? 'Top reviewer' : 'Thành viên Măm Măm'}
-            </span>
-            <span>
-              <Sparkles size={14} aria-hidden="true" />
-              {soBaiDaDang >= 1 ? 'Chuyên gia ẩm thực' : 'Foodie mới'}
-            </span>
-            <span>
-              <Heart size={14} aria-hidden="true" />
-              {followerCount >= 1
-                ? 'Thành viên được yêu mến'
-                : 'Đang xây dựng cộng đồng'}
-            </span>
-          </div>
         </div>
       </section>
 
@@ -368,9 +352,9 @@ export default function ProfilePage() {
             {TABS.map((item) => {
               const Icon = item.icon;
               const soLuong =
-                item.id === 'posts'
+                item.id === "posts"
                   ? publishedReviews.length
-                  : item.id === 'pending'
+                  : item.id === "pending"
                     ? pendingReviews.length
                     : savedPlaces.length;
 
@@ -381,7 +365,7 @@ export default function ProfilePage() {
                   role="tab"
                   aria-selected={tab === item.id}
                   className={`${styles.tab} ${
-                    tab === item.id ? styles.tabActive : ''
+                    tab === item.id ? styles.tabActive : ""
                   }`}
                   onClick={() => doiTab(item.id)}
                 >
@@ -400,7 +384,7 @@ export default function ProfilePage() {
           )}
 
           <div className={styles.tabPanel}>
-            {tab === 'posts' ? (
+            {tab === "posts" ? (
               publishedReviews.length === 0 ? (
                 <div className={styles.emptyState}>
                   <span className={styles.emptyIcon} aria-hidden="true">
@@ -429,7 +413,7 @@ export default function ProfilePage() {
                   ))}
                 </div>
               )
-            ) : tab === 'pending' ? (
+            ) : tab === "pending" ? (
               pendingReviews.length === 0 ? (
                 <div className={styles.emptyState}>
                   <span className={styles.emptyIcon} aria-hidden="true">
@@ -437,8 +421,8 @@ export default function ProfilePage() {
                   </span>
                   <h3>Không có bài nào đang chờ duyệt</h3>
                   <p>
-                    Bài bạn gửi sẽ xuất hiện ở đây cho tới khi quản trị viên duyệt
-                    xong, kèm lý do nếu bài bị từ chối.
+                    Bài bạn gửi sẽ xuất hiện ở đây cho tới khi quản trị viên
+                    duyệt xong, kèm lý do nếu bài bị từ chối.
                   </p>
                   <Link to="/create" className={styles.emptyButton}>
                     <PenLine size={14} aria-hidden="true" />
@@ -453,7 +437,7 @@ export default function ProfilePage() {
                   </p>
 
                   {pendingReviews.map((review) => {
-                    const biTuChoi = review.status === 'bi_tu_choi';
+                    const biTuChoi = review.status === "bi_tu_choi";
 
                     return (
                       <Link
@@ -488,7 +472,8 @@ export default function ProfilePage() {
                             ) : (
                               <Clock size={12} aria-hidden="true" />
                             )}
-                            {NHAN_TRANG_THAI[review.status] || review.statusLabel}
+                            {NHAN_TRANG_THAI[review.status] ||
+                              review.statusLabel}
                           </span>
 
                           <strong className={styles.pendingTitle}>
@@ -497,13 +482,13 @@ export default function ProfilePage() {
 
                           <span className={styles.pendingMeta}>
                             {review.restaurant}
-                            {review.area ? ` · ${review.area}` : ''} · Gửi{' '}
+                            {review.area ? ` · ${review.area}` : ""} · Gửi{" "}
                             {review.time}
                           </span>
 
                           {biTuChoi && review.rejectReason && (
                             <span className={styles.pendingReason}>
-                              <strong>Lý do từ chối:</strong>{' '}
+                              <strong>Lý do từ chối:</strong>{" "}
                               {review.rejectReason}
                             </span>
                           )}
@@ -520,8 +505,8 @@ export default function ProfilePage() {
                 </span>
                 <h3>Chưa lưu quán nào</h3>
                 <p>
-                  Khi xem một bài review, bấm “Lưu quán” để quán đó xuất hiện tại
-                  đây cho lần ghé sau.
+                  Khi xem một bài review, bấm “Lưu quán” để quán đó xuất hiện
+                  tại đây cho lần ghé sau.
                 </p>
                 <Link to="/feed" className={styles.emptyButton}>
                   <UtensilsCrossed size={14} aria-hidden="true" />

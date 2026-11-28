@@ -52,13 +52,17 @@ export default function HomePage() {
 
       setThongKe({
         reviews:
-          reviewRes.status === "fulfilled" ? reviewRes.value?.count ?? 0 : null,
+          reviewRes.status === "fulfilled"
+            ? (reviewRes.value?.count ?? 0)
+            : null,
         restaurants:
-          quanRes.status === "fulfilled" ? quanRes.value?.count ?? 0 : null,
-        cities: quanRes.status === "fulfilled"
-          ? new Set(danhSachQuan.map((quan) => quan.thanh_pho).filter(Boolean))
-              .size
-          : null,
+          quanRes.status === "fulfilled" ? (quanRes.value?.count ?? 0) : null,
+        cities:
+          quanRes.status === "fulfilled"
+            ? new Set(
+                danhSachQuan.map((quan) => quan.thanh_pho).filter(Boolean),
+              ).size
+            : null,
       });
     });
 
@@ -70,9 +74,7 @@ export default function HomePage() {
   const soReview =
     thongKe.reviews === null ? "1.200+" : formatCompact(thongKe.reviews);
   const soQuan =
-    thongKe.restaurants === null
-      ? "350+"
-      : formatCompact(thongKe.restaurants);
+    thongKe.restaurants === null ? "350+" : formatCompact(thongKe.restaurants);
   const soThanhPho =
     thongKe.cities === null ? "18" : formatCompact(thongKe.cities);
 
@@ -146,8 +148,6 @@ export default function HomePage() {
               <dd>{soThanhPho}</dd>
             </div>
           </dl>
-
-          <p className={styles.sideNote}>Hà Nội · Sài Gòn · Đà Nẵng</p>
         </div>
 
         <div className={styles.rightColumn}>
@@ -175,7 +175,12 @@ export default function HomePage() {
             <div className={styles.cardFooter}>
               <span className={styles.avatars}>
                 {noiBat?.avatar_nguoi_dung ? (
-                  <img src={noiBat.avatar_nguoi_dung} alt="" width="30" height="30" />
+                  <img
+                    src={noiBat.avatar_nguoi_dung}
+                    alt=""
+                    width="30"
+                    height="30"
+                  />
                 ) : (
                   <img src={avatarMinhAnh} alt="" width="30" height="30" />
                 )}

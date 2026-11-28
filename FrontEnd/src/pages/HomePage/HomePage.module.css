@@ -330,15 +330,6 @@
 }
 
 /* Ghi chú khu vực: nằm trong luồng nội dung để không đè lên thẻ bên phải. */
-.sideNote {
-  margin-top: 26px;
-  color: rgba(255, 255, 255, 0.45);
-  font-family: var(--font-label);
-  font-size: 0.58rem;
-  font-weight: 600;
-  letter-spacing: 0.28em;
-  text-transform: uppercase;
-}
 
 @media (max-width: 1060px) {
   .hero {
