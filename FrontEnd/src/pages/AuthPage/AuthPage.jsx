@@ -81,8 +81,6 @@ export default function AuthPage() {
               Chấm điểm 4 tiêu chí, tìm quán hợp gu
             </li>
           </ul>
-
-          <p className={styles.cityNote}>Hà Nội · Sài Gòn · Đà Nẵng</p>
         </div>
       </aside>
 

@@ -128,16 +128,6 @@
   color: #ffb27c;
 }
 
-.cityNote {
-  margin-top: 32px;
-  color: rgba(255, 248, 242, 0.5);
-  font-family: var(--font-label);
-  font-size: 0.6rem;
-  font-weight: 600;
-  letter-spacing: 0.26em;
-  text-transform: uppercase;
-}
-
 /* ------------------------------------------------------------------ */
 /* Nửa phải: thẻ đăng nhập / đăng ký                                  */
 /* ------------------------------------------------------------------ */
@@ -148,7 +138,11 @@
   padding: 48px clamp(24px, 4vw, 56px);
   border-left: 1px solid var(--color-line);
   background:
-    radial-gradient(circle at 82% 4%, rgba(242, 166, 90, 0.16), transparent 30%),
+    radial-gradient(
+      circle at 82% 4%,
+      rgba(242, 166, 90, 0.16),
+      transparent 30%
+    ),
     linear-gradient(180deg, #fff8f1 0%, rgba(253, 248, 243, 0.55) 100%);
 }
 
