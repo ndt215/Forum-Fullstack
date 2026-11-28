@@ -9,7 +9,7 @@ Dự án review quán ăn gồm **BackEnd Django REST Framework** và **FrontEnd
 - **Xác thực bằng session Django**: trang đăng nhập / đăng ký riêng tại `/dang-nhap` và `/dang-ky`; khi mở web, FrontEnd gọi `GET /api/ho-so/` để kiểm tra phiên đã lưu và tự chuyển về trang đăng nhập nếu chưa có phiên (kèm `?next=` để quay lại đúng trang đang mở). Đăng xuất, gửi kèm `X-CSRFToken` cho các request ghi dữ liệu.
 - **Bài viết đã lưu**: bảng `BaiReviewYeuThich` (người dùng · bài review · ngày lưu, mỗi bài lưu một lần) với API `/api/bai-review-yeu-thich/`. Người dùng lưu **bài viết** ở trang chi tiết; ở Feed, thẻ chỉ hiện nút khi bài đã lưu (bấm để bỏ lưu), thẻ chưa lưu không có nút. Danh sách hiện ở tab “Bài đã lưu” của trang cá nhân. (Tính năng lưu quán cũ vẫn còn bảng `QuanYeuThich`/API nhưng không còn dùng trên giao diện.)
 - **Feed**: lấy bài review thật từ API, **chỉ hiển thị bài đã được duyệt** (bài chờ duyệt / bị từ chối chỉ nằm ở trang cá nhân của tác giả), tìm kiếm có debounce, lọc theo loại ẩm thực, sắp xếp, phân trang "Xem thêm", trạng thái tải/lỗi/rỗng. Tên tác giả trên thẻ lấy theo **họ tên hiển thị** (sửa được ở trang cá nhân) và cập nhật ngay khi đổi tên; ai chưa đặt họ tên thì dùng username.
-- **Chi tiết bài review** (`/review/:id`): ảnh, video nhúng YouTube/TikTok/Vimeo, điểm 4 tiêu chí, thích, **lưu bài**, theo dõi tác giả, bình luận có **thả tim** và **trả lời** (thread một cấp), form chấm điểm, nút **Báo cáo**.
+- **Chi tiết bài review** (`/review/:id`): ảnh, video nhúng YouTube/TikTok/Vimeo, điểm 4 tiêu chí, thích, **lưu bài**, theo dõi tác giả, bình luận có **thả tim**, **trả lời** (thread một cấp), **sửa / xoá bình luận của mình** (xoá có xác nhận), form chấm điểm, nút **Báo cáo**.
 - **Báo cáo tới quản trị viên**: bảng `BaoCao` (tố cáo nội dung / báo lỗi giao diện / báo lỗi dữ liệu / khác, kèm trạng thái xử lý và phản hồi). Nút “Báo cáo” ở trang chi tiết (gắn với bài viết) và nút cờ trên header (báo lỗi chung); quản trị viên xử lý trong Django Admin.
 - **Đăng bài** (`/create`): chọn quán có sẵn hoặc thêm quán mới, chọn/tạo thẻ món ăn, tải nhiều ảnh, chọn ảnh bìa, nhập link video có xem trước, chấm điểm, xem trước bài viết.
 - **Kiểm duyệt bài viết**: bài mới ở trạng thái `cho_duyet`; quản trị viên **duyệt** hoặc **từ chối kèm lý do** (Django Admin hoặc API `duyet` / `tu_choi`). Tác giả theo dõi ở tab “Trạng thái bài” của trang cá nhân: bài chờ duyệt và bài **Bị từ chối** kèm lý do của quản trị viên.
@@ -83,6 +83,7 @@ Gợi ý kiểm thử nhanh:
 | POST | `/api/bai-review/{id}/duyet/` | Duyệt bài (quản trị viên) |
 | POST | `/api/bai-review/{id}/tu_choi/` | Từ chối bài kèm `ly_do_tu_choi` (quản trị viên) |
 | GET/POST | `/api/binh-luan/` | Bình luận (`?bai_review=1`), gửi kèm `tra_loi` khi trả lời |
+| PATCH/DELETE | `/api/binh-luan/{id}/` | Sửa / xoá bình luận của mình (chủ sở hữu hoặc quản trị viên) |
 | POST | `/api/binh-luan/{id}/thich/` | Bật/tắt thả tim bình luận (mỗi người một lượt) |
 | GET/POST | `/api/cham-diem/` | Chấm điểm (mỗi người một lượt/bài) |
 | GET/POST | `/api/hinh-anh/` | Ảnh bài review (multipart) |

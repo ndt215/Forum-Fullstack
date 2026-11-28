@@ -99,6 +99,19 @@ export function thichBinhLuan(id) {
   return apiFetch(`/api/binh-luan/${id}/thich/`, { method: "POST" });
 }
 
+/** Sửa nội dung bình luận của chính mình. */
+export function capNhatBinhLuan(id, noiDung) {
+  return apiFetch(`/api/binh-luan/${id}/`, {
+    method: "PATCH",
+    body: { noi_dung: noiDung },
+  });
+}
+
+/** Xoá bình luận của chính mình (các câu trả lời con cũng bị xoá theo). */
+export function xoaBinhLuan(id) {
+  return apiFetch(`/api/binh-luan/${id}/`, { method: "DELETE" });
+}
+
 /* ==========================================================================
  * BÀI REVIEW ĐÃ LƯU (BOOKMARK BÀI VIẾT)
  * ========================================================================== */

@@ -11,7 +11,7 @@ from django.test import TestCase, override_settings
 from PIL import Image
 from rest_framework.test import APIClient
 
-from .models import BaiReview, ChamDiem, HinhAnh, NguoiDung, NhaHang
+from .models import BaiReview, BinhLuan, ChamDiem, HinhAnh, NguoiDung, NhaHang
 
 
 def tao_anh_jpeg(ten="test.jpg"):
@@ -239,3 +239,89 @@ class ChamDiemVaHinhAnhTests(TestCase):
 
         r = self.client_admin.post(f"/api/bai-review/{self.bai.id}/duyet/")
         self.assertEqual(r.status_code, 200, r.data)
+
+    # ------------------------------------------------------------------
+    # BÌNH LUẬN
+    # ------------------------------------------------------------------
+    def _tao_binh_luan(self, client, noi_dung="Bình luận ban đầu", tra_loi=None):
+        payload = {"bai_review": self.bai.id, "noi_dung": noi_dung}
+        if tra_loi is not None:
+            payload["tra_loi"] = tra_loi
+
+        return client.post("/api/binh-luan/", payload, format="json")
+
+    def test_chi_chu_binh_luan_hoac_admin_duoc_sua(self):
+        r = self._tao_binh_luan(self.client_a)
+        self.assertEqual(r.status_code, 201, r.data)
+        binh_luan_id = r.data["id"]
+
+        # Thành viên khác không được sửa bình luận của A.
+        r = self.client_b.patch(
+            f"/api/binh-luan/{binh_luan_id}/",
+            {"noi_dung": "B sửa trộm"},
+            format="json",
+        )
+        self.assertEqual(r.status_code, 403, r.data)
+
+        # Khách chưa đăng nhập cũng không được sửa.
+        r = self.client_khach.patch(
+            f"/api/binh-luan/{binh_luan_id}/",
+            {"noi_dung": "Khách sửa trộm"},
+            format="json",
+        )
+        self.assertIn(r.status_code, (401, 403), r.data)
+
+        # Chủ bình luận sửa được.
+        r = self.client_a.patch(
+            f"/api/binh-luan/{binh_luan_id}/",
+            {"noi_dung": "A đã sửa bình luận"},
+            format="json",
+        )
+        self.assertEqual(r.status_code, 200, r.data)
+        self.assertEqual(r.data["noi_dung"], "A đã sửa bình luận")
+
+        self.binh_luan = BinhLuan.objects.get(pk=binh_luan_id)
+        self.assertEqual(self.binh_luan.noi_dung, "A đã sửa bình luận")
+
+        # Không được để nội dung rỗng.
+        r = self.client_a.patch(
+            f"/api/binh-luan/{binh_luan_id}/",
+            {"noi_dung": "   "},
+            format="json",
+        )
+        self.assertEqual(r.status_code, 400, r.data)
+
+        # Quản trị viên vẫn sửa được để hỗ trợ kiểm duyệt.
+        r = self.client_admin.patch(
+            f"/api/binh-luan/{binh_luan_id}/",
+            {"noi_dung": "Admin đã sửa"},
+            format="json",
+        )
+        self.assertEqual(r.status_code, 200, r.data)
+
+    def test_chi_chu_binh_luan_hoac_admin_duoc_xoa(self):
+        r = self._tao_binh_luan(self.client_a)
+        binh_luan_id = r.data["id"]
+
+        r = self.client_b.delete(f"/api/binh-luan/{binh_luan_id}/")
+        self.assertEqual(r.status_code, 403, r.data)
+
+        r = self.client_a.delete(f"/api/binh-luan/{binh_luan_id}/")
+        self.assertEqual(r.status_code, 204, r.data)
+        self.assertFalse(BinhLuan.objects.filter(pk=binh_luan_id).exists())
+
+    def test_xoa_binh_luan_goc_xoa_ca_cau_tra_loi(self):
+        r = self._tao_binh_luan(self.client_a, "Bình luận gốc")
+        binh_luan_goc_id = r.data["id"]
+
+        r = self._tao_binh_luan(
+            self.client_b,
+            "Trả lời bình luận gốc",
+            tra_loi=binh_luan_goc_id,
+        )
+        self.assertEqual(r.status_code, 201, r.data)
+        self.assertEqual(BinhLuan.objects.filter(bai_review=self.bai).count(), 2)
+
+        r = self.client_a.delete(f"/api/binh-luan/{binh_luan_goc_id}/")
+        self.assertEqual(r.status_code, 204, r.data)
+        self.assertEqual(BinhLuan.objects.filter(bai_review=self.bai).count(), 0)

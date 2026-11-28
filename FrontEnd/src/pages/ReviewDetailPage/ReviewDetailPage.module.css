@@ -466,6 +466,171 @@
   color: var(--color-primary);
 }
 
+.commentActionDanger {
+  color: var(--color-danger);
+}
+
+.commentActionDanger:hover:not(:disabled) {
+  background: #fdecea;
+  color: var(--color-danger);
+}
+
+/* Sửa bình luận tại chỗ */
+.commentEditForm {
+  display: grid;
+  gap: 7px;
+  margin-top: 6px;
+}
+
+.commentEditForm textarea {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--color-ink);
+  font-size: 0.78rem;
+  line-height: 1.6;
+  resize: vertical;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.commentEditForm textarea:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(226, 88, 34, 0.1);
+  outline: none;
+}
+
+.commentEditForm textarea:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.commentEditFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.commentEditFooter > span {
+  color: var(--color-muted);
+  font-size: 0.6rem;
+}
+
+.commentEditActions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.commentCancelEdit {
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-full);
+  background: #fff;
+  color: var(--color-ink-soft);
+  font-size: 0.63rem;
+  font-weight: 600;
+}
+
+.commentCancelEdit:hover:not(:disabled) {
+  border-color: var(--color-line-strong);
+  background: #fffaf6;
+}
+
+.commentCancelEdit:disabled {
+  cursor: progress;
+  opacity: 0.65;
+}
+
+.commentSaveEdit {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 0.63rem;
+  font-weight: 700;
+}
+
+.commentSaveEdit:hover:not(:disabled) {
+  background: var(--color-primary-dark);
+}
+
+.commentSaveEdit:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.commentBubble .commentEditError,
+.commentDeleteConfirm .commentEditError {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--color-danger);
+  font-size: 0.66rem;
+  line-height: 1.45;
+}
+
+/* Xác nhận xoá bình luận */
+.commentDeleteConfirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 7px;
+  padding: 8px 10px;
+  border: 1px solid rgba(192, 57, 43, 0.22);
+  border-radius: 10px;
+  background: #fdecea;
+  color: #a93226;
+  font-size: 0.67rem;
+}
+
+.commentDeleteConfirm > span {
+  font-weight: 600;
+}
+
+.commentDeleteActions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+}
+
+.commentDeleteButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--radius-full);
+  background: var(--color-danger);
+  color: #fff;
+  font-size: 0.63rem;
+  font-weight: 700;
+}
+
+.commentDeleteButton:hover:not(:disabled) {
+  background: #9d2d22;
+}
+
+.commentDeleteButton:disabled {
+  cursor: progress;
+  opacity: 0.65;
+}
+
+.commentDeleteConfirm .commentEditError {
+  flex-basis: 100%;
+}
+
 /* Nhánh bình luận: bình luận gốc + các câu trả lời thụt lề một cấp. */
 .commentThread {
   display: grid;

@@ -14,12 +14,15 @@ import {
   MapPin,
   MessageCircle,
   Navigation,
+  Pencil,
   Phone,
   PlaySquare,
   RefreshCw,
   Reply,
+  Save,
   Send,
   Star,
+  Trash2,
   UserCheck,
   UserPlus,
   Wallet,
@@ -32,6 +35,7 @@ import { useAuth } from "../../context/AuthContext";
 import {
   boLuuBaiReviewYeuThich,
   boTheoDoi,
+  capNhatBinhLuan,
   chamDiemBaiReview,
   guiBinhLuan,
   layBaiReviewYeuThich,
@@ -42,6 +46,7 @@ import {
   theoDoiNguoiDung,
   thichBaiReview,
   thichBinhLuan,
+  xoaBinhLuan,
 } from "../../api/reviews";
 import {
   cuisineLabel,
@@ -390,6 +395,54 @@ export default function ReviewDetailPage() {
       setCommentError(loi.message || "Không cập nhật được lượt thích.");
     } finally {
       setCommentLikeLoadingId(null);
+    }
+  }
+
+  async function xuLySuaBinhLuan(binhLuan, noiDungMoi) {
+    const capNhat = await capNhatBinhLuan(binhLuan.id, noiDungMoi);
+
+    setComments((truoc) =>
+      truoc.map((muc) =>
+        muc.id === binhLuan.id ? { ...muc, ...capNhat } : muc,
+      ),
+    );
+  }
+
+  async function xuLyXoaBinhLuan(binhLuan) {
+    await xoaBinhLuan(binhLuan.id);
+
+    if (replyTarget?.id === binhLuan.id) {
+      setReplyTarget(null);
+    }
+
+    // Tải lại danh sách để cập nhật cả các câu trả lời bị xoá theo.
+    try {
+      const data = await layBinhLuan(id);
+      const danhSach = (data?.results || []).slice().reverse();
+
+      setComments(danhSach);
+      setReview((truoc) =>
+        truoc
+          ? { ...truoc, so_binh_luan: data?.count ?? danhSach.length }
+          : truoc,
+      );
+    } catch {
+      // Mất mạng sau khi xoá: vẫn gỡ bình luận và các câu trả lời khỏi UI.
+      const conLai = xoaBinhLuanVaTraLoi(comments, binhLuan.id);
+      const soDaXoa = comments.length - conLai.length;
+
+      setComments(conLai);
+      setReview((truoc) =>
+        truoc
+          ? {
+              ...truoc,
+              so_binh_luan: Math.max(
+                0,
+                (truoc.so_binh_luan || 0) - soDaXoa,
+              ),
+            }
+          : truoc,
+      );
     }
   }
 
@@ -786,9 +839,12 @@ export default function ReviewDetailPage() {
                     <div key={goc.id} className={styles.commentThread}>
                       <BinhLuanItem
                         comment={goc}
+                        currentUserId={user?.id}
                         likeLoading={commentLikeLoadingId === goc.id}
                         onLike={xuLyThichBinhLuan}
                         onReply={batDauTraLoi}
+                        onEdit={xuLySuaBinhLuan}
+                        onDelete={xuLyXoaBinhLuan}
                       />
 
                       {traLoi.length > 0 && (
@@ -798,9 +854,12 @@ export default function ReviewDetailPage() {
                               key={muc.id}
                               comment={muc}
                               isReply
+                              currentUserId={user?.id}
                               likeLoading={commentLikeLoadingId === muc.id}
                               onLike={xuLyThichBinhLuan}
                               onReply={batDauTraLoi}
+                              onEdit={xuLySuaBinhLuan}
+                              onDelete={xuLyXoaBinhLuan}
                             />
                           ))}
                         </div>
@@ -1141,13 +1200,16 @@ export default function ReviewDetailPage() {
   );
 }
 
-/** Một bình luận (gốc hoặc câu trả lời) kèm nút thả tim / trả lời. */
+/** Một bình luận (gốc hoặc câu trả lời) kèm thao tác thích / trả lời / sửa / xoá. */
 function BinhLuanItem({
   comment,
   isReply = false,
+  currentUserId = null,
   likeLoading = false,
   onLike,
   onReply,
+  onEdit,
+  onDelete,
 }) {
   const tenNguoiBinhLuan = displayName(
     comment.ho_ten_nguoi_dung,
@@ -1157,6 +1219,77 @@ function BinhLuanItem({
     comment.ho_ten_nguoi_tra_loi,
     comment.ten_nguoi_tra_loi,
   );
+
+  const laCuaToi =
+    currentUserId !== null &&
+    currentUserId !== undefined &&
+    Number(comment.nguoi_dung) === Number(currentUserId);
+
+  const [dangSua, setDangSua] = useState(false);
+  const [noiDungSua, setNoiDungSua] = useState(comment.noi_dung);
+  const [loiSua, setLoiSua] = useState("");
+  const [dangLuu, setDangLuu] = useState(false);
+  const [xacNhanXoa, setXacNhanXoa] = useState(false);
+  const [dangXoa, setDangXoa] = useState(false);
+  const [loiXoa, setLoiXoa] = useState("");
+  const editInputRef = useRef(null);
+
+  function batDauSua() {
+    setNoiDungSua(comment.noi_dung);
+    setLoiSua("");
+    setXacNhanXoa(false);
+    setLoiXoa("");
+    setDangSua(true);
+    requestAnimationFrame(() => editInputRef.current?.focus());
+  }
+
+  function huySua() {
+    if (dangLuu) return;
+
+    setDangSua(false);
+    setNoiDungSua(comment.noi_dung);
+    setLoiSua("");
+  }
+
+  async function luuSua(event) {
+    event.preventDefault();
+
+    const noiDungMoi = noiDungSua.trim();
+
+    if (!noiDungMoi) {
+      setLoiSua("Nội dung bình luận không được để trống.");
+      return;
+    }
+
+    if (noiDungMoi === comment.noi_dung.trim()) {
+      setDangSua(false);
+      return;
+    }
+
+    setDangLuu(true);
+    setLoiSua("");
+
+    try {
+      await onEdit(comment, noiDungMoi);
+      setDangSua(false);
+    } catch (loi) {
+      setLoiSua(loi.message || "Không sửa được bình luận.");
+    } finally {
+      setDangLuu(false);
+    }
+  }
+
+  async function xacNhanXoaBinhLuan() {
+    setDangXoa(true);
+    setLoiXoa("");
+
+    try {
+      await onDelete(comment);
+    } catch (loi) {
+      setLoiXoa(loi.message || "Không xoá được bình luận.");
+      setDangXoa(false);
+    }
+  }
 
   return (
     <article
@@ -1193,7 +1326,59 @@ function BinhLuanItem({
 
             <small>{formatRelativeTime(comment.ngay_tao)}</small>
           </div>
-          <p>{comment.noi_dung}</p>
+
+          {dangSua ? (
+            <form className={styles.commentEditForm} onSubmit={luuSua}>
+              <textarea
+                ref={editInputRef}
+                rows={3}
+                maxLength={1000}
+                value={noiDungSua}
+                onChange={(event) => setNoiDungSua(event.target.value)}
+                disabled={dangLuu}
+                aria-label="Sửa nội dung bình luận"
+              />
+
+              {loiSua && (
+                <p className={styles.commentEditError} role="alert">
+                  <AlertCircle size={13} aria-hidden="true" />
+                  {loiSua}
+                </p>
+              )}
+
+              <div className={styles.commentEditFooter}>
+                <span>{noiDungSua.length}/1000</span>
+                <div className={styles.commentEditActions}>
+                  <button
+                    type="button"
+                    className={styles.commentCancelEdit}
+                    onClick={huySua}
+                    disabled={dangLuu}
+                  >
+                    Huỷ
+                  </button>
+                  <button
+                    type="submit"
+                    className={styles.commentSaveEdit}
+                    disabled={dangLuu || !noiDungSua.trim()}
+                  >
+                    {dangLuu ? (
+                      <Loader2
+                        size={13}
+                        className={styles.spin}
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <Save size={13} aria-hidden="true" />
+                    )}
+                    Lưu
+                  </button>
+                </div>
+              </div>
+            </form>
+          ) : (
+            <p>{comment.noi_dung}</p>
+          )}
         </div>
 
         <div className={styles.commentActions}>
@@ -1224,16 +1409,89 @@ function BinhLuanItem({
             Thích · {comment.luot_thich || 0}
           </button>
 
-          <button
-            type="button"
-            className={styles.commentAction}
-            onClick={() => onReply(comment)}
-            aria-label={`Trả lời bình luận của ${tenNguoiBinhLuan}`}
-          >
-            <Reply size={13} aria-hidden="true" />
-            Trả lời
-          </button>
+          {!dangSua && (
+            <button
+              type="button"
+              className={styles.commentAction}
+              onClick={() => onReply(comment)}
+              aria-label={`Trả lời bình luận của ${tenNguoiBinhLuan}`}
+            >
+              <Reply size={13} aria-hidden="true" />
+              Trả lời
+            </button>
+          )}
+
+          {laCuaToi && !dangSua && (
+            <>
+              <button
+                type="button"
+                className={styles.commentAction}
+                onClick={batDauSua}
+                disabled={dangXoa}
+                aria-label="Sửa bình luận của bạn"
+              >
+                <Pencil size={13} aria-hidden="true" />
+                Sửa
+              </button>
+              <button
+                type="button"
+                className={`${styles.commentAction} ${styles.commentActionDanger}`}
+                onClick={() => {
+                  setXacNhanXoa(true);
+                  setLoiXoa("");
+                }}
+                disabled={dangXoa}
+                aria-label="Xoá bình luận của bạn"
+              >
+                <Trash2 size={13} aria-hidden="true" />
+                Xoá
+              </button>
+            </>
+          )}
         </div>
+
+        {xacNhanXoa && (
+          <div
+            className={styles.commentDeleteConfirm}
+            role="alertdialog"
+            aria-label="Xác nhận xoá bình luận"
+          >
+            <span>Xoá bình luận này?</span>
+            <div className={styles.commentDeleteActions}>
+              <button
+                type="button"
+                className={styles.commentCancelEdit}
+                onClick={() => setXacNhanXoa(false)}
+                disabled={dangXoa}
+              >
+                Huỷ
+              </button>
+              <button
+                type="button"
+                className={styles.commentDeleteButton}
+                onClick={xacNhanXoaBinhLuan}
+                disabled={dangXoa}
+              >
+                {dangXoa ? (
+                  <Loader2
+                    size={13}
+                    className={styles.spin}
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Trash2 size={13} aria-hidden="true" />
+                )}
+                Xoá
+              </button>
+            </div>
+            {loiXoa && (
+              <p className={styles.commentEditError} role="alert">
+                <AlertCircle size={13} aria-hidden="true" />
+                {loiXoa}
+              </p>
+            )}
+          </div>
+        )}
       </div>
     </article>
   );
@@ -1267,4 +1525,22 @@ function nhomBinhLuan(comments) {
 
     return { goc, traLoi };
   });
+}
+
+/** Gỡ một bình luận và toàn bộ câu trả lời con khỏi danh sách phẳng. */
+function xoaBinhLuanVaTraLoi(danhSach, idGoc) {
+  const ids = new Set([idGoc]);
+  let conMoi = true;
+
+  while (conMoi) {
+    conMoi = false;
+    danhSach.forEach((muc) => {
+      if (muc.tra_loi && ids.has(muc.tra_loi) && !ids.has(muc.id)) {
+        ids.add(muc.id);
+        conMoi = true;
+      }
+    });
+  }
+
+  return danhSach.filter((muc) => !ids.has(muc.id));
 }
