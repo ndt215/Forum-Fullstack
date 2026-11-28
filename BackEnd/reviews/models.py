@@ -1,5 +1,5 @@
 """
-Định nghĩa 11 bảng (Model) cho hệ thống Măm Măm Food Review.
+Định nghĩa 12 bảng (Model) cho hệ thống Măm Măm Food Review.
 
 Quy ước chung:
 - Dùng tiếng Việt có dấu trong verbose_name để trang Admin hiển thị đẹp.
@@ -443,6 +443,15 @@ class BinhLuan(models.Model):
         related_name="binh_luan",
         verbose_name="Người bình luận",
     )
+    tra_loi = models.ForeignKey(
+        "self",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="cac_tra_loi",
+        verbose_name="Trả lời bình luận",
+        help_text="Để trống nếu là bình luận gốc; chọn bình luận muốn trả lời nếu là câu trả lời.",
+    )
     noi_dung = models.TextField("Nội dung bình luận")
     luot_thich = models.PositiveIntegerField("Lượt thích", default=0)
     ngay_tao = models.DateTimeField("Ngày tạo", auto_now_add=True)
@@ -490,6 +499,42 @@ class LuotThich(models.Model):
 
     def __str__(self):
         return f"{self.nguoi_dung} thích \"{self.bai_review.tieu_de}\""
+
+
+# ===========================================================================
+# 8b. LƯỢT THÍCH BÌNH LUẬN
+# ===========================================================================
+class LuotThichBinhLuan(models.Model):
+    """Ghi nhận một người dùng đã thả tim một bình luận."""
+
+    nguoi_dung = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="luot_thich_binh_luan",
+        verbose_name="Người dùng",
+    )
+    binh_luan = models.ForeignKey(
+        BinhLuan,
+        on_delete=models.CASCADE,
+        related_name="danh_sach_luot_thich",
+        verbose_name="Bình luận",
+    )
+    ngay_tao = models.DateTimeField("Ngày thích", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Lượt thích bình luận"
+        verbose_name_plural = "Lượt thích bình luận"
+        ordering = ["-ngay_tao"]
+        # Một người chỉ được thả tim một bình luận một lần
+        constraints = [
+            models.UniqueConstraint(
+                fields=["nguoi_dung", "binh_luan"],
+                name="uniq_luot_thich_binh_luan",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.nguoi_dung} thích bình luận #{self.binh_luan_id}"
 
 
 # ===========================================================================

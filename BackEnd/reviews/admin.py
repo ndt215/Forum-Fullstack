@@ -1,5 +1,5 @@
 """
-Đăng ký 11 Model vào trang quản trị Django (/admin/).
+Đăng ký 12 Model vào trang quản trị Django (/admin/).
 
 Nhờ file này, sau khi tạo superuser bạn có thể quản lý toàn bộ dữ liệu
 (thêm quán, duyệt / từ chối bài review, xem báo cáo, xem ảnh, bình luận...)
@@ -16,6 +16,7 @@ from .models import (
     ChamDiem,
     HinhAnh,
     LuotThich,
+    LuotThichBinhLuan,
     NguoiDung,
     NhaHang,
     QuanYeuThich,
@@ -226,7 +227,14 @@ class HinhAnhAdmin(admin.ModelAdmin):
 # ===========================================================================
 @admin.register(BinhLuan)
 class BinhLuanAdmin(admin.ModelAdmin):
-    list_display = ["nguoi_dung", "bai_review", "noi_dung", "luot_thich", "ngay_tao"]
+    list_display = [
+        "nguoi_dung",
+        "bai_review",
+        "noi_dung",
+        "tra_loi",
+        "luot_thich",
+        "ngay_tao",
+    ]
     list_filter = ["ngay_tao"]
     search_fields = ["noi_dung", "nguoi_dung__username", "bai_review__tieu_de"]
 
@@ -238,6 +246,12 @@ class BinhLuanAdmin(admin.ModelAdmin):
 class LuotThichAdmin(admin.ModelAdmin):
     list_display = ["nguoi_dung", "bai_review", "ngay_tao"]
     search_fields = ["nguoi_dung__username", "bai_review__tieu_de"]
+
+
+@admin.register(LuotThichBinhLuan)
+class LuotThichBinhLuanAdmin(admin.ModelAdmin):
+    list_display = ["nguoi_dung", "binh_luan", "ngay_tao"]
+    search_fields = ["nguoi_dung__username", "binh_luan__noi_dung"]
 
 
 # ===========================================================================

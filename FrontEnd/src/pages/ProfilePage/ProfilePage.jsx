@@ -6,13 +6,11 @@ import {
   Bookmark,
   CalendarDays,
   Clock,
-  Heart,
   Loader2,
   PenLine,
   Pencil,
   RefreshCw,
   Share2,
-  Sparkles,
   UtensilsCrossed,
   XCircle,
 } from "lucide-react";

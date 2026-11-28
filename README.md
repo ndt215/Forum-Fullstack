@@ -9,7 +9,7 @@ Dự án review quán ăn gồm **BackEnd Django REST Framework** và **FrontEnd
 - **Xác thực bằng session Django**: trang đăng nhập / đăng ký riêng tại `/dang-nhap` và `/dang-ky`; khi mở web, FrontEnd gọi `GET /api/ho-so/` để kiểm tra phiên đã lưu và tự chuyển về trang đăng nhập nếu chưa có phiên (kèm `?next=` để quay lại đúng trang đang mở). Đăng xuất, gửi kèm `X-CSRFToken` cho các request ghi dữ liệu.
 - **Quán yêu thích**: bảng `QuanYeuThich` (người dùng · nhà hàng · ngày lưu, mỗi quán lưu một lần) với API `/api/quan-yeu-thich/`. Người dùng lưu quán ở **trang chi tiết bài viết**; ở **Feed**, thẻ chỉ hiện nút khi quán đã lưu (bấm để bỏ lưu), thẻ chưa lưu không có nút. Danh sách hiện ở tab “Quán đã lưu” của trang cá nhân.
 - **Feed**: lấy bài review thật từ API, **chỉ hiển thị bài đã được duyệt** (bài chờ duyệt / bị từ chối chỉ nằm ở trang cá nhân của tác giả), tìm kiếm có debounce, lọc theo loại ẩm thực, sắp xếp, phân trang "Xem thêm", trạng thái tải/lỗi/rỗng. Tên tác giả trên thẻ lấy theo **họ tên hiển thị** (sửa được ở trang cá nhân) và cập nhật ngay khi đổi tên; ai chưa đặt họ tên thì dùng username.
-- **Chi tiết bài review** (`/review/:id`): ảnh, video nhúng YouTube/TikTok/Vimeo, điểm 4 tiêu chí, thích, lưu quán, theo dõi tác giả, bình luận, form chấm điểm, nút **Báo cáo**.
+- **Chi tiết bài review** (`/review/:id`): ảnh, video nhúng YouTube/TikTok/Vimeo, điểm 4 tiêu chí, thích, lưu quán, theo dõi tác giả, bình luận có **thả tim** và **trả lời** (thread một cấp), form chấm điểm, nút **Báo cáo**.
 - **Báo cáo tới quản trị viên**: bảng `BaoCao` (tố cáo nội dung / báo lỗi giao diện / báo lỗi dữ liệu / khác, kèm trạng thái xử lý và phản hồi). Nút “Báo cáo” ở trang chi tiết (gắn với bài viết) và nút cờ trên header (báo lỗi chung); quản trị viên xử lý trong Django Admin.
 - **Đăng bài** (`/create`): chọn quán có sẵn hoặc thêm quán mới, chọn/tạo thẻ món ăn, tải nhiều ảnh, chọn ảnh bìa, nhập link video có xem trước, chấm điểm, xem trước bài viết.
 - **Kiểm duyệt bài viết**: bài mới ở trạng thái `cho_duyet`; quản trị viên **duyệt** hoặc **từ chối kèm lý do** (Django Admin hoặc API `duyet` / `tu_choi`). Tác giả theo dõi ở tab “Đang duyệt” của trang cá nhân: bài chờ duyệt và bài **Bị từ chối** kèm lý do của quản trị viên.
@@ -81,7 +81,8 @@ Gợi ý kiểm thử nhanh:
 | POST | `/api/bai-review/{id}/thich/` | Bật/tắt lượt thích |
 | POST | `/api/bai-review/{id}/duyet/` | Duyệt bài (quản trị viên) |
 | POST | `/api/bai-review/{id}/tu_choi/` | Từ chối bài kèm `ly_do_tu_choi` (quản trị viên) |
-| GET/POST | `/api/binh-luan/` | Bình luận (`?bai_review=1`) |
+| GET/POST | `/api/binh-luan/` | Bình luận (`?bai_review=1`), gửi kèm `tra_loi` khi trả lời |
+| POST | `/api/binh-luan/{id}/thich/` | Bật/tắt thả tim bình luận (mỗi người một lượt) |
 | GET/POST | `/api/cham-diem/` | Chấm điểm (mỗi người một lượt/bài) |
 | GET/POST | `/api/hinh-anh/` | Ảnh bài review (multipart) |
 | GET/POST | `/api/nha-hang/` | Quán ăn (thành viên được thêm quán mới) |
@@ -100,7 +101,7 @@ Project_Web_Fullstack/
 ├── BackEnd/
 │   ├── core/                     # settings, urls, phân trang dùng chung
 │   ├── reviews/
-│   │   ├── models.py             # 11 bảng nghiệp vụ (thêm BaoCao) + video_url, lý do từ chối
+│   │   ├── models.py             # 12 bảng nghiệp vụ (thêm BaoCao, LuotThichBinhLuan) + video_url, lý do từ chối
 │   │   ├── serializers.py        # dữ liệu trả về giàu thông tin cho FE
 │   │   ├── views.py              # CRUD, session auth, CSRF, thích, duyệt / từ chối, báo cáo
 │   │   ├── urls.py
@@ -131,6 +132,7 @@ Project_Web_Fullstack/
 - **Kiểm duyệt**: bài mới ở trạng thái `cho_duyet`; tác giả và quản trị viên vẫn xem được. Quản trị viên duyệt / từ chối trong Django Admin (action hàng loạt, nhập ô “Lý do từ chối” trước khi từ chối) hoặc qua `POST /api/bai-review/{id}/duyet/` và `/tu_choi/`. Bài bị từ chối chuyển sang `bi_tu_choi`, lý do lưu ở `BaiReview.ly_do_tu_choi` và hiển thị ở tab “Đang duyệt” + trang chi tiết.
 - **Báo cáo**: mỗi người chỉ được có một báo cáo đang chờ xử lý cho cùng một bài viết (chặn trùng ở serializer); nội dung mô tả tối thiểu 10 ký tự. Cả hộp thoại báo cáo và hộp thoại chỉnh sửa hồ sơ đều được dựng bằng `createPortal` vào `<body>` để `position: fixed` không bị header (`backdrop-filter`) nhốt vào thanh điều hướng.
 - **Tên hiển thị tác giả**: `BaiReviewSerializer` và `BinhLuanSerializer` trả thêm trường chỉ-đọc `ho_ten_nguoi_dung` (khối “quán đã lưu” cũng có trường này); FrontEnd ưu tiên họ tên và chỉ quay về `ten_nguoi_dung` (username) khi họ tên để trống. Nhờ vậy đổi họ tên ở trang cá nhân là Feed, trang chi tiết, bình luận và trang chủ cập nhật ngay, không cần đăng nhập lại.
+- **Tương tác bình luận**: bảng `LuotThichBinhLuan` (người dùng · bình luận, mỗi người thả tim một lần) giữ trạng thái tim theo từng người, cộng/trừ cột `BinhLuan.luot_thich` trong transaction; `BinhLuan.tra_loi` là khóa ngoại tự trỏ để lưu câu trả lời. API `POST /api/binh-luan/{id}/thich/` trả bình luận đã cập nhật (`luot_thich`, `da_thich`); serializer chặn trả lời bình luận của bài review khác.
 - **Dữ liệu mẫu** có thể chạy lại nhiều lần: lệnh dùng `get_or_create` theo khóa nghiệp vụ.
 
 ## Giao diện
@@ -142,5 +144,7 @@ Project_Web_Fullstack/
 ![Hộp thoại báo cáo bài viết tới quản trị viên](docs/bao-cao.png)
 
 ![Hộp thoại chỉnh sửa thông tin cá nhân trên trang cá nhân](docs/chinh-sua-ho-so.png)
+
+![Bình luận — thả tim bình luận của người khác và trả lời thành từng nhánh](docs/binh-luan.png)
 
 ![Trang cá nhân — tab “Quán đã lưu” với nút bỏ lưu trên từng thẻ](docs/profile.png)

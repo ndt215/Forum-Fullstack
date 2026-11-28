@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   AlertCircle,
@@ -17,11 +17,13 @@ import {
   Phone,
   PlaySquare,
   RefreshCw,
+  Reply,
   Send,
   Star,
   UserCheck,
   UserPlus,
   Wallet,
+  X,
 } from "lucide-react";
 import RatingStars from "../../components/RatingStars/RatingStars";
 import StarPicker from "../../components/StarPicker/StarPicker";
@@ -39,6 +41,7 @@ import {
   luuQuanYeuThich,
   theoDoiNguoiDung,
   thichBaiReview,
+  thichBinhLuan,
 } from "../../api/reviews";
 import {
   cuisineLabel,
@@ -131,6 +134,9 @@ export default function ReviewDetailPage() {
   const [commentText, setCommentText] = useState("");
   const [commentError, setCommentError] = useState("");
   const [commentSubmitting, setCommentSubmitting] = useState(false);
+  const [commentLikeLoadingId, setCommentLikeLoadingId] = useState(null);
+  const [replyTarget, setReplyTarget] = useState(null);
+  const commentInputRef = useRef(null);
 
   const [rating, setRating] = useState({
     vi_giac: 0,
@@ -188,7 +194,9 @@ export default function ReviewDetailPage() {
   useEffect(() => {
     let ignore = false;
 
+    // Đổi bài thì bỏ chọn bình luận đang trả lời dở.
     // eslint-disable-next-line react-hooks/set-state-in-effect
+    setReplyTarget(null);
     setCommentsLoading(true);
 
     layBinhLuan(id)
@@ -349,10 +357,12 @@ export default function ReviewDetailPage() {
       const moi = await guiBinhLuan({
         bai_review: Number(id),
         noi_dung: commentText.trim(),
+        tra_loi: replyTarget?.id || null,
       });
 
       setComments((truoc) => [...truoc, moi]);
       setCommentText("");
+      setReplyTarget(null);
       setReview((truoc) =>
         truoc ? { ...truoc, so_binh_luan: (truoc.so_binh_luan || 0) + 1 } : truoc,
       );
@@ -361,6 +371,40 @@ export default function ReviewDetailPage() {
     } finally {
       setCommentSubmitting(false);
     }
+  }
+
+  async function xuLyThichBinhLuan(binhLuan) {
+    if (!isAuthenticated) {
+      yeuCauDangNhap();
+      return;
+    }
+
+    if (commentLikeLoadingId) return;
+
+    setCommentLikeLoadingId(binhLuan.id);
+    setCommentError("");
+
+    try {
+      const capNhat = await thichBinhLuan(binhLuan.id);
+      setComments((truoc) =>
+        truoc.map((muc) => (muc.id === binhLuan.id ? { ...muc, ...capNhat } : muc)),
+      );
+    } catch (loi) {
+      setCommentError(loi.message || "Không cập nhật được lượt thích.");
+    } finally {
+      setCommentLikeLoadingId(null);
+    }
+  }
+
+  function batDauTraLoi(binhLuan) {
+    if (!isAuthenticated) {
+      yeuCauDangNhap();
+      return;
+    }
+
+    setReplyTarget(binhLuan);
+    setCommentError("");
+    requestAnimationFrame(() => commentInputRef.current?.focus());
   }
 
   async function xuLyChamDiem(event) {
@@ -447,6 +491,7 @@ export default function ReviewDetailPage() {
   );
   const dangMoCua = kiemTraDangMoCua(review.gio_mo_cua, review.gio_dong_cua);
   const soBinhLuan = Math.max(review.so_binh_luan || 0, comments.length);
+  const commentThreads = nhomBinhLuan(comments);
   const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
     `${review.ten_nha_hang} ${review.dia_chi_quan} ${review.khu_vuc}`,
   )}`;
@@ -740,51 +785,30 @@ export default function ReviewDetailPage() {
                 </p>
               ) : (
                 <div className={styles.commentList}>
-                  {comments.map((comment) => (
-                    <article key={comment.id} className={styles.comment}>
-                      {comment.avatar_nguoi_dung ? (
-                        <img
-                          className={styles.commentAvatar}
-                          src={comment.avatar_nguoi_dung}
-                          alt=""
-                          width="40"
-                          height="40"
-                        />
-                      ) : (
-                        <span
-                          className={styles.commentAvatarFallback}
-                          aria-hidden="true"
-                        >
-                          {initials(
-                            displayName(
-                              comment.ho_ten_nguoi_dung,
-                              comment.ten_nguoi_dung,
-                            ),
-                          )}
-                        </span>
+                  {commentThreads.map(({ goc, traLoi }) => (
+                    <div key={goc.id} className={styles.commentThread}>
+                      <BinhLuanItem
+                        comment={goc}
+                        likeLoading={commentLikeLoadingId === goc.id}
+                        onLike={xuLyThichBinhLuan}
+                        onReply={batDauTraLoi}
+                      />
+
+                      {traLoi.length > 0 && (
+                        <div className={styles.commentReplies}>
+                          {traLoi.map((muc) => (
+                            <BinhLuanItem
+                              key={muc.id}
+                              comment={muc}
+                              isReply
+                              likeLoading={commentLikeLoadingId === muc.id}
+                              onLike={xuLyThichBinhLuan}
+                              onReply={batDauTraLoi}
+                            />
+                          ))}
+                        </div>
                       )}
-                      <div className={styles.commentBody}>
-                        <div className={styles.commentBubble}>
-                          <div className={styles.commentTop}>
-                            <strong>
-                              {displayName(
-                                comment.ho_ten_nguoi_dung,
-                                comment.ten_nguoi_dung,
-                              )}
-                            </strong>
-                            <small>{formatRelativeTime(comment.ngay_tao)}</small>
-                          </div>
-                          <p>{comment.noi_dung}</p>
-                        </div>
-                        <div className={styles.commentActions}>
-                          <span>
-                            <Heart size={13} aria-hidden="true" />
-                            Thích · {comment.luot_thich || 0}
-                          </span>
-                          <span>Trả lời</span>
-                        </div>
-                      </div>
-                    </article>
+                    </div>
                   ))}
                 </div>
               )}
@@ -794,10 +818,45 @@ export default function ReviewDetailPage() {
                   <label htmlFor="comment-input" className="sr-only">
                     Nội dung bình luận
                   </label>
+
+                  {replyTarget && (
+                    <div className={styles.replyBanner}>
+                      <span>
+                        <Reply size={12} aria-hidden="true" />
+                        Đang trả lời{" "}
+                        <strong>
+                          {displayName(
+                            replyTarget.ho_ten_nguoi_dung,
+                            replyTarget.ten_nguoi_dung,
+                          )}
+                        </strong>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setReplyTarget(null)}
+                        aria-label="Huỷ trả lời bình luận"
+                        title="Huỷ trả lời"
+                      >
+                        <X size={13} aria-hidden="true" />
+                      </button>
+                    </div>
+                  )}
+
                   <textarea
                     id="comment-input"
+                    ref={commentInputRef}
                     rows={3}
-                    placeholder={`Chia sẻ cảm nhận của ${user?.ho_ten || user?.username}…`}
+                    placeholder={
+                      replyTarget
+                        ? `Trả lời ${displayName(
+                            replyTarget.ho_ten_nguoi_dung,
+                            replyTarget.ten_nguoi_dung,
+                          )}…`
+                        : `Chia sẻ cảm nhận của ${displayName(
+                            user?.ho_ten,
+                            user?.username,
+                          )}…`
+                    }
                     value={commentText}
                     onChange={(event) => setCommentText(event.target.value)}
                     disabled={commentSubmitting}
@@ -814,7 +873,7 @@ export default function ReviewDetailPage() {
                       ) : (
                         <Send size={14} aria-hidden="true" />
                       )}
-                      Gửi bình luận
+                      Gửi {replyTarget ? "trả lời" : "bình luận"}
                     </button>
                   </div>
                   {commentError && (
@@ -1083,4 +1142,132 @@ export default function ReviewDetailPage() {
       />
     </div>
   );
+}
+
+/** Một bình luận (gốc hoặc câu trả lời) kèm nút thả tim / trả lời. */
+function BinhLuanItem({
+  comment,
+  isReply = false,
+  likeLoading = false,
+  onLike,
+  onReply,
+}) {
+  const tenNguoiBinhLuan = displayName(
+    comment.ho_ten_nguoi_dung,
+    comment.ten_nguoi_dung,
+  );
+  const tenNguoiDuocTraLoi = displayName(
+    comment.ho_ten_nguoi_tra_loi,
+    comment.ten_nguoi_tra_loi,
+  );
+
+  return (
+    <article
+      className={`${styles.comment} ${isReply ? styles.commentReply : ""}`}
+    >
+      {comment.avatar_nguoi_dung ? (
+        <img
+          className={styles.commentAvatar}
+          src={comment.avatar_nguoi_dung}
+          alt=""
+          width={isReply ? 32 : 40}
+          height={isReply ? 32 : 40}
+        />
+      ) : (
+        <span className={styles.commentAvatarFallback} aria-hidden="true">
+          {initials(tenNguoiBinhLuan)}
+        </span>
+      )}
+
+      <div className={styles.commentBody}>
+        <div className={styles.commentBubble}>
+          <div className={styles.commentTop}>
+            <strong>{tenNguoiBinhLuan}</strong>
+
+            {isReply && tenNguoiDuocTraLoi && (
+              <span
+                className={styles.replyBadge}
+                title={`Trả lời ${tenNguoiDuocTraLoi}`}
+              >
+                <Reply size={10} aria-hidden="true" />
+                {tenNguoiDuocTraLoi}
+              </span>
+            )}
+
+            <small>{formatRelativeTime(comment.ngay_tao)}</small>
+          </div>
+          <p>{comment.noi_dung}</p>
+        </div>
+
+        <div className={styles.commentActions}>
+          <button
+            type="button"
+            className={`${styles.commentAction} ${
+              comment.da_thich ? styles.commentActionActive : ""
+            }`}
+            onClick={() => onLike(comment)}
+            disabled={likeLoading}
+            aria-pressed={Boolean(comment.da_thich)}
+            aria-label={
+              comment.da_thich
+                ? `Bỏ thả tim bình luận của ${tenNguoiBinhLuan}`
+                : `Thả tim bình luận của ${tenNguoiBinhLuan}`
+            }
+            title={comment.da_thich ? "Bỏ thả tim" : "Thả tim"}
+          >
+            {likeLoading ? (
+              <Loader2 size={13} className={styles.spin} aria-hidden="true" />
+            ) : (
+              <Heart
+                size={13}
+                fill={comment.da_thich ? "currentColor" : "none"}
+                aria-hidden="true"
+              />
+            )}
+            Thích · {comment.luot_thich || 0}
+          </button>
+
+          <button
+            type="button"
+            className={styles.commentAction}
+            onClick={() => onReply(comment)}
+            aria-label={`Trả lời bình luận của ${tenNguoiBinhLuan}`}
+          >
+            <Reply size={13} aria-hidden="true" />
+            Trả lời
+          </button>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+/**
+ * Gom danh sách bình luận phẳng thành từng nhánh: bình luận gốc và toàn bộ
+ * câu trả lời (kể cả trả lời của câu trả lời) để hiển thị thụt lề một cấp.
+ */
+function nhomBinhLuan(comments) {
+  const ids = new Set(comments.map((muc) => muc.id));
+  const conCua = new Map();
+
+  comments.forEach((muc) => {
+    if (!muc.tra_loi || !ids.has(muc.tra_loi)) return;
+    if (!conCua.has(muc.tra_loi)) conCua.set(muc.tra_loi, []);
+    conCua.get(muc.tra_loi).push(muc);
+  });
+
+  const laBinhLuanGoc = (muc) => !muc.tra_loi || !ids.has(muc.tra_loi);
+
+  return comments.filter(laBinhLuanGoc).map((goc) => {
+    const traLoi = [];
+    const hangDoi = [...(conCua.get(goc.id) || [])];
+
+    while (hangDoi.length) {
+      const con = hangDoi.shift();
+      traLoi.push(con);
+      hangDoi.push(...(conCua.get(con.id) || []));
+    }
+
+    return { goc, traLoi };
+  });
 }

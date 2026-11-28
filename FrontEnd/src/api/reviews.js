@@ -72,11 +72,21 @@ export function layBinhLuan(reviewId) {
   );
 }
 
-export function guiBinhLuan({ bai_review, noi_dung }) {
+export function guiBinhLuan({ bai_review, noi_dung, tra_loi = null }) {
+  const body = { bai_review, noi_dung };
+
+  // Chỉ gửi kèm khi đây là câu trả lời cho một bình luận khác.
+  if (tra_loi) body.tra_loi = tra_loi;
+
   return apiFetch("/api/binh-luan/", {
     method: "POST",
-    body: { bai_review, noi_dung },
+    body,
   });
+}
+
+/** Bật/tắt thả tim một bình luận (trả về bình luận đã cập nhật). */
+export function thichBinhLuan(id) {
+  return apiFetch(`/api/binh-luan/${id}/thich/`, { method: "POST" });
 }
 
 /* ==========================================================================

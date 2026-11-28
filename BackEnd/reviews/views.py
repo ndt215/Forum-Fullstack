@@ -13,8 +13,8 @@ CRUD (List / Create / Retrieve / Update / Destroy) mà không phải viết nhi�
 
 Tài liệu: https://www.django-rest-framework.org/api-guide/viewsets/
 """
-#Phan quyen
-from django.db.models import Q
+from django.db import transaction
+from django.db.models import F, Q
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import SAFE_METHODS, AllowAny
@@ -45,6 +45,7 @@ from .models import (
     ChamDiem,
     HinhAnh,
     LuotThich,
+    LuotThichBinhLuan,
     NguoiDung,
     NhaHang,
     QuanYeuThich,
@@ -374,7 +375,13 @@ class HinhAnhViewSet(viewsets.ModelViewSet):
 class BinhLuanViewSet(viewsets.ModelViewSet):
     """CRUD bình luận, lọc được theo bài review."""
 
-    queryset = BinhLuan.objects.select_related("nguoi_dung", "bai_review")
+    queryset = (
+        BinhLuan.objects.select_related(
+            "nguoi_dung",
+            "bai_review",
+            "tra_loi__nguoi_dung",
+        ).prefetch_related("danh_sach_luot_thich")
+    )
     serializer_class = BinhLuanSerializer
     permission_classes = [ChuSoHuuHoacQuanTri]
 
@@ -393,6 +400,36 @@ class BinhLuanViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         serializer.save(nguoi_dung=self.request.user)
+
+    @action(
+        detail=True,
+        methods=["post"],
+        permission_classes=[IsAuthenticated],
+    )
+    def thich(self, request, pk=None):
+        """Bật/tắt thả tim bình luận (mỗi người - mỗi bình luận một lượt)."""
+        binh_luan = self.get_object()
+
+        with transaction.atomic():
+            luot, vua_tao = LuotThichBinhLuan.objects.get_or_create(
+                nguoi_dung=request.user,
+                binh_luan=binh_luan,
+            )
+
+            if vua_tao:
+                BinhLuan.objects.filter(pk=binh_luan.pk).update(
+                    luot_thich=F("luot_thich") + 1
+                )
+            else:
+                luot.delete()
+                BinhLuan.objects.filter(
+                    pk=binh_luan.pk,
+                    luot_thich__gt=0,
+                ).update(luot_thich=F("luot_thich") - 1)
+
+        binh_luan = self.get_queryset().get(pk=binh_luan.pk)
+
+        return Response(self.get_serializer(binh_luan).data)
 
 
 # ===========================================================================
