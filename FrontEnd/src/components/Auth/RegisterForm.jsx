@@ -71,22 +71,6 @@ export default function RegisterForm({ onSuccess }) {
 
   return (
     <form className={styles.form} onSubmit={xuLyGui} noValidate>
-      <div className={styles.field}>
-        <label htmlFor="register-name">Họ và tên</label>
-        <span className={styles.inputWrap}>
-          <UserRound size={16} className={styles.inputIcon} aria-hidden="true" />
-          <input
-            id="register-name"
-            name="ho_ten"
-            type="text"
-            autoComplete="name"
-            placeholder="Nguyễn Ngọc Trân"
-            value={hoTen}
-            onChange={(event) => setHoTen(event.target.value)}
-            disabled={dangGui}
-          />
-        </span>
-      </div>
 
       <div className={styles.fieldRow}>
         <div className={styles.field}>
@@ -98,13 +82,30 @@ export default function RegisterForm({ onSuccess }) {
               name="username"
               type="text"
               autoComplete="username"
-              placeholder="ngoctran"
+              placeholder="Họ và tên"
               value={username}
               onChange={(event) => setUsername(event.target.value)}
               disabled={dangGui}
             />
           </span>
         </div>
+
+      <div className={styles.field}>
+        <label htmlFor="register-name">Biệt danh</label>
+        <span className={styles.inputWrap}>
+          <UserRound size={16} className={styles.inputIcon} aria-hidden="true" />
+          <input
+            id="register-name"
+            name="ho_ten"
+            type="text"
+            autoComplete="name"
+            placeholder="Nickname"
+            value={hoTen}
+            onChange={(event) => setHoTen(event.target.value)}
+            disabled={dangGui}
+          />
+        </span>
+      </div>
 
         <div className={styles.field}>
           <label htmlFor="register-email">Email</label>

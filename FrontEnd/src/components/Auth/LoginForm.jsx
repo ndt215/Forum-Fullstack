@@ -59,7 +59,7 @@ export default function LoginForm({ onSuccess }) {
             name="username"
             type="text"
             autoComplete="username"
-            placeholder="ngoctran"
+            placeholder="Họ và tên"
             value={username}
             onChange={(event) => setUsername(event.target.value)}
             disabled={dangGui}
@@ -114,16 +114,6 @@ export default function LoginForm({ onSuccess }) {
         )}
       </button>
 
-      <button
-        type="button"
-        className={styles.demoButton}
-        onClick={dienTaiKhoanDemo}
-        disabled={dangGui}
-      >
-        <Sparkles size={13} aria-hidden="true" />
-        Điền tài khoản demo
-        <span>ngoctran / MamMam123!</span>
-      </button>
     </form>
   );
 }
